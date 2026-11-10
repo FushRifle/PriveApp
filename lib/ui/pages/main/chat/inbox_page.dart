@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -164,6 +166,8 @@ class _InboxPageState extends State<InboxPage> {
   }
 
   Widget _buildEmptyState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
@@ -171,40 +175,46 @@ class _InboxPageState extends State<InboxPage> {
       children: [
         const SizedBox(height: 80),
         Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  color: AppColors.secondary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  Icons.chat_bubble_outline_rounded,
-                  size: 24,
-                  color: AppColors.secondary,
-                ),
+          child: _GlassPanel(
+            isDark: isDark,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: AppColors.secondary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 24,
+                      color: AppColors.secondary,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'No messages yet',
+                    style: AppTheme.blackTextStyle.copyWith(
+                      fontSize: 14,
+                      fontWeight: AppTheme.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Start a conversation with someone\nto see your messages here',
+                    style: AppTheme.greyTextStyle.copyWith(
+                      fontSize: 11.5,
+                      height: 1.4,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              Text(
-                'No messages yet',
-                style: AppTheme.blackTextStyle.copyWith(
-                  fontSize: 14,
-                  fontWeight: AppTheme.bold,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                'Start a conversation with someone\nto see your messages here',
-                style: AppTheme.greyTextStyle.copyWith(
-                  fontSize: 11.5,
-                  height: 1.4,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+            ),
           ),
         ),
       ],
@@ -212,63 +222,72 @@ class _InboxPageState extends State<InboxPage> {
   }
 
   Widget _buildErrorWidget(String? error) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: AppColors.redColor.withOpacity(0.06),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(
-                Icons.error_outline_rounded,
-                size: 24,
-                color: AppColors.redColor.withOpacity(0.5),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Something went wrong',
-              style: AppTheme.blackTextStyle.copyWith(
-                fontSize: 14,
-                fontWeight: AppTheme.bold,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              error ?? 'Failed to load conversations',
-              style: AppTheme.greyTextStyle.copyWith(
-                fontSize: 11.5,
-                height: 1.4,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: _loadConversations,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Try Again'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(130, 40),
-                foregroundColor: AppColors.secondary,
-                side: const BorderSide(color: AppColors.secondary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+        child: _GlassPanel(
+          isDark: isDark,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: AppColors.redColor.withOpacity(0.06),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    Icons.error_outline_rounded,
+                    size: 24,
+                    color: AppColors.redColor.withOpacity(0.5),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 14),
+                Text(
+                  'Something went wrong',
+                  style: AppTheme.blackTextStyle.copyWith(
+                    fontSize: 14,
+                    fontWeight: AppTheme.bold,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  error ?? 'Failed to load conversations',
+                  style: AppTheme.greyTextStyle.copyWith(
+                    fontSize: 11.5,
+                    height: 1.4,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: _loadConversations,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Try Again'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(130, 40),
+                    foregroundColor: AppColors.secondary,
+                    side: const BorderSide(color: AppColors.secondary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildFilteredEmptyState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final label = _query.isNotEmpty
         ? 'No conversations match your search'
         : switch (_filter) {
@@ -293,27 +312,42 @@ class _InboxPageState extends State<InboxPage> {
       padding: const EdgeInsets.symmetric(horizontal: 32),
       children: [
         const SizedBox(height: 96),
-        Icon(
-          _query.isNotEmpty
-              ? Icons.manage_search_rounded
-              : Icons.filter_list_rounded,
-          size: 42,
-          color: AppColors.textHint,
-        ),
-        const SizedBox(height: 16),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: AppTheme.blackTextStyle.copyWith(
-            fontSize: 14,
-            fontWeight: AppTheme.bold,
+        Center(
+          child: _GlassPanel(
+            isDark: isDark,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  Icon(
+                    _query.isNotEmpty
+                        ? Icons.manage_search_rounded
+                        : Icons.filter_list_rounded,
+                    size: 42,
+                    color: AppColors.textHint,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.blackTextStyle.copyWith(
+                      fontSize: 14,
+                      fontWeight: AppTheme.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.greyTextStyle.copyWith(
+                      fontSize: 11.5,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          subtitle,
-          textAlign: TextAlign.center,
-          style: AppTheme.greyTextStyle.copyWith(fontSize: 11.5, height: 1.4),
         ),
       ],
     );
@@ -674,73 +708,121 @@ class _InboxPageState extends State<InboxPage> {
 
   void _showConversationActions(ChatMessage message) {
     HapticFeedback.mediumImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
-      backgroundColor: AppColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
+      isScrollControlled: true,
       builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: _ActionIcon(
-                    icon: message.isPinned
-                        ? Icons.push_pin_outlined
-                        : Icons.push_pin_rounded,
-                  ),
-                  title: Text(message.isPinned ? 'Unpin chat' : 'Pin chat'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _togglePin(message);
-                  },
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.white.withOpacity(0.6),
+                  width: 0.9,
                 ),
-                ListTile(
-                  leading: _ActionIcon(
-                    icon: message.isMuted
-                        ? Icons.notifications_active_outlined
-                        : Icons.notifications_off_rounded,
-                  ),
-                  title: Text(message.isMuted ? 'Unmute chat' : 'Mute chat'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _toggleMute(message);
-                  },
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                    Colors.transparent,
+                  ],
                 ),
-                ListTile(
-                  leading: const _ActionIcon(
-                    icon: Icons.mark_chat_unread_outlined,
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 8, bottom: 8),
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.greyColor.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      ListTile(
+                        leading: _ActionIcon(
+                          icon: message.isPinned
+                              ? Icons.push_pin_outlined
+                              : Icons.push_pin_rounded,
+                        ),
+                        title: Text(
+                          message.isPinned ? 'Unpin chat' : 'Pin chat',
+                          style: TextStyle(color: AppColors.text),
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _togglePin(message);
+                        },
+                      ),
+                      ListTile(
+                        leading: _ActionIcon(
+                          icon: message.isMuted
+                              ? Icons.notifications_active_outlined
+                              : Icons.notifications_off_rounded,
+                        ),
+                        title: Text(
+                          message.isMuted ? 'Unmute chat' : 'Mute chat',
+                          style: TextStyle(color: AppColors.text),
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _toggleMute(message);
+                        },
+                      ),
+                      ListTile(
+                        leading: const _ActionIcon(
+                          icon: Icons.mark_chat_unread_outlined,
+                        ),
+                        title: Text(
+                          'Mark unread',
+                          style: TextStyle(color: AppColors.text),
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _markUnread(message);
+                        },
+                      ),
+                      ListTile(
+                        leading: _ActionIcon(
+                          icon: _filter == InboxFilter.archive
+                              ? Icons.unarchive_rounded
+                              : Icons.archive_rounded,
+                        ),
+                        title: Text(
+                          _filter == InboxFilter.archive
+                              ? 'Move to inbox'
+                              : 'Archive chat',
+                          style: TextStyle(color: AppColors.text),
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          if (_filter == InboxFilter.archive) {
+                            _unarchiveConversation(message);
+                          } else {
+                            _archiveConversation(message);
+                          }
+                        },
+                      ),
+                    ],
                   ),
-                  title: const Text('Mark unread'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _markUnread(message);
-                  },
                 ),
-                ListTile(
-                  leading: _ActionIcon(
-                    icon: _filter == InboxFilter.archive
-                        ? Icons.unarchive_rounded
-                        : Icons.archive_rounded,
-                  ),
-                  title: Text(_filter == InboxFilter.archive
-                      ? 'Move to inbox'
-                      : 'Archive chat'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    if (_filter == InboxFilter.archive) {
-                      _unarchiveConversation(message);
-                    } else {
-                      _archiveConversation(message);
-                    }
-                  },
-                ),
-              ],
+              ),
             ),
           ),
         );
@@ -779,6 +861,55 @@ class _InboxPageState extends State<InboxPage> {
         ),
         margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+}
+
+/// Reusable glass panel used by empty / error / filtered states.
+class _GlassPanel extends StatelessWidget {
+  final Widget child;
+  final bool isDark;
+
+  const _GlassPanel({required this.child, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 340),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.white.withOpacity(0.55),
+                width: 0.9,
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                  Colors.transparent,
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(isDark ? 0.24 : 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        ),
       ),
     );
   }

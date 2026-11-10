@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,16 +38,21 @@ class ProfileCoverHeader extends StatelessWidget {
       leadingWidth: 64,
       leading: Padding(
         padding: const EdgeInsets.only(left: 12, top: 6, bottom: 6),
-        child: Material(
-          color: AppColors.black.withOpacity(0.34),
-          shape: const CircleBorder(),
-          child: IconButton(
-            tooltip: 'Back',
-            onPressed: () => Navigator.maybePop(context),
-            icon: const Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.white,
-              size: 22,
+        child: ClipOval(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: Material(
+              color: AppColors.black.withOpacity(0.3),
+              shape: const CircleBorder(),
+              child: IconButton(
+                tooltip: 'Back',
+                onPressed: () => Navigator.maybePop(context),
+                icon: const Icon(
+                  Icons.chevron_left_rounded,
+                  color: AppColors.white,
+                  size: 22,
+                ),
+              ),
             ),
           ),
         ),
@@ -167,20 +174,25 @@ class ProfileCoverPlaceholder extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Container(
-          width: 76,
-          height: 76,
-          decoration: BoxDecoration(
-            color: AppColors.white.withOpacity(0.12),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.white.withOpacity(0.18),
+        child: ClipOval(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                color: AppColors.white.withOpacity(0.1),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.white.withOpacity(0.2),
+                ),
+              ),
+              child: const Icon(
+                Icons.image_outlined,
+                color: AppColors.white,
+                size: 34,
+              ),
             ),
-          ),
-          child: const Icon(
-            Icons.image_outlined,
-            color: AppColors.white,
-            size: 34,
           ),
         ),
       ),
@@ -212,6 +224,8 @@ class ProfileHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 360;
@@ -220,58 +234,86 @@ class ProfileHeaderCard extends StatelessWidget {
           offset: const Offset(0, 0),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 14),
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.fromLTRB(
-                isCompact ? 14 : 16,
-                0,
-                isCompact ? 14 : 16,
-                isCompact ? 16 : 18,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.border.withOpacity(0.55)),
-                boxShadow: const [],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.topCenter,
-                    children: [
-                      const SizedBox(height: 52),
-                      Positioned(
-                        top: -22,
-                        child: ProfileAvatarBubble(
-                          profile: profile,
-                          radius: isCompact ? 42 : 48,
-                        ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.fromLTRB(
+                    isCompact ? 14 : 16,
+                    0,
+                    isCompact ? 14 : 16,
+                    isCompact ? 16 : 18,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.white.withOpacity(0.55),
+                      width: 0.9,
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                        Colors.transparent,
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(isDark ? 0.24 : 0.06),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  ProfileIdentityRow(
-                    profile: profile,
-                    isOwnProfile: isOwnProfile,
-                    onOpenAccountSwitcher: onOpenAccountSwitcher,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.topCenter,
+                        children: [
+                          const SizedBox(height: 52),
+                          Positioned(
+                            top: -22,
+                            child: ProfileAvatarBubble(
+                              profile: profile,
+                              radius: isCompact ? 42 : 48,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ProfileIdentityRow(
+                        profile: profile,
+                        isOwnProfile: isOwnProfile,
+                        onOpenAccountSwitcher: onOpenAccountSwitcher,
+                      ),
+                      const SizedBox(height: 5),
+                      ProfileBioRow(profile: profile),
+                      const SizedBox(height: 10),
+                      ProfileActionRow(
+                        profile: profile,
+                        isOwnProfile: isOwnProfile,
+                        isFollowing: isFollowing,
+                        isFollowRequested: isFollowRequested,
+                        onToggleFollow: onToggleFollow,
+                        onMessage: onMessage,
+                        onOpenInsights: onOpenInsights,
+                      ),
+                      const SizedBox(height: 10),
+                      ProfileStatsRow(
+                        profile: profile,
+                        isOwnProfile: isOwnProfile,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 5),
-                  ProfileBioRow(profile: profile),
-                  const SizedBox(height: 10),
-                  ProfileActionRow(
-                    profile: profile,
-                    isOwnProfile: isOwnProfile,
-                    isFollowing: isFollowing,
-                    isFollowRequested: isFollowRequested,
-                    onToggleFollow: onToggleFollow,
-                    onMessage: onMessage,
-                    onOpenInsights: onOpenInsights,
-                  ),
-                  const SizedBox(height: 10),
-                  ProfileStatsRow(profile: profile, isOwnProfile: isOwnProfile),
-                ],
+                ),
               ),
             ),
           ),
@@ -297,57 +339,100 @@ class ProfileAvatarBubble extends StatelessWidget {
     final name = profile.displayName ?? 'U';
     final firstLetter = name.isNotEmpty ? name[0].toUpperCase() : 'U';
     final isOfficial = profile.isOfficialAccount;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: AppColors.shadow.withOpacity(0.22),
+            color: AppColors.shadow.withOpacity(isDark ? 0.32 : 0.18),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: CircleAvatar(
-        radius: radius,
-        backgroundColor: AppColors.card,
-        child: CircleAvatar(
-          radius: radius - 4,
-          backgroundColor: AppColors.primary.withOpacity(0.1),
-          backgroundImage: isOfficial || avatar.isEmpty
-              ? null
-              : appNetworkImageProvider(
-                  context,
-                  avatar,
-                  logicalWidth: radius * 2,
+      child: ClipOval(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: Container(
+            width: radius * 2,
+            height: radius * 2,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.card.withOpacity(isDark ? 0.6 : 0.75),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withOpacity(0.12)
+                    : Colors.white.withOpacity(0.65),
+                width: 1.4,
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(isDark ? 0.06 : 0.2),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: ClipOval(
+                child: Container(
+                  color: AppColors.primary.withOpacity(0.1),
+                  child: isOfficial
+                      ? Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Image.asset(
+                            'assets/icons/clique.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Text(
+                              firstLetter,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 44,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        )
+                      : avatar.isEmpty
+                          ? Center(
+                              child: Text(
+                                firstLetter,
+                                style: const TextStyle(
+                                  fontSize: 44,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            )
+                          : Image(
+                              image: appNetworkImageProvider(
+                                context,
+                                avatar,
+                                logicalWidth: radius * 2,
+                              ),
+                              fit: BoxFit.cover,
+                              width: radius * 2,
+                              height: radius * 2,
+                              errorBuilder: (_, __, ___) => Center(
+                                child: Text(
+                                  firstLetter,
+                                  style: const TextStyle(
+                                    fontSize: 44,
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
                 ),
-          child: isOfficial
-              ? Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Image.asset(
-                    'assets/icons/clique.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Text(
-                      firstLetter,
-                      style: const TextStyle(
-                        fontSize: 44,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                )
-              : avatar.isEmpty
-                  ? Text(
-                      firstLetter,
-                      style: const TextStyle(
-                        fontSize: 44,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
-                      ),
-                    )
-                  : null,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -374,7 +459,7 @@ class ProfileIdentityRow extends StatelessWidget {
 
     return Column(
       children: [
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
           profile.displayName ?? 'User',
           textAlign: TextAlign.center,
@@ -412,7 +497,10 @@ class ProfileIdentityRow extends StatelessWidget {
                   ),
                 ),
                 if (isOwnProfile && onOpenAccountSwitcher != null) ...[
-                  const SizedBox(width: 4),
+                  const SizedBox(
+                    width: 4,
+                    height: 4,
+                  ),
                   Icon(
                     Icons.keyboard_arrow_down_rounded,
                     size: 18,
@@ -497,35 +585,47 @@ class ProfileInfoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final availableWidth = MediaQuery.sizeOf(context).width - 64;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: availableWidth.clamp(120.0, 420.0).toDouble(),
       ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.card.withOpacity(0.82),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.border.withOpacity(0.7)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13, color: AppColors.textSecondary),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.greyTextStyle.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.white.withOpacity(0.55),
+                width: 0.9,
               ),
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 13, color: AppColors.textSecondary),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.greyTextStyle.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -853,44 +953,71 @@ class ProfileActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: () {
         HapticFeedback.mediumImpact();
         onTap();
       },
-      child: Container(
-        height: 38,
-        constraints: const BoxConstraints(minWidth: 0),
-        decoration: BoxDecoration(
-          color: hasBorder ? backgroundColor : null,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: hasBorder ? AppColors.border : Colors.transparent,
-          ),
-          gradient: null,
-          boxShadow: hasBorder
-              ? null
-              : [
-                  BoxShadow(
-                    color: AppColors.black.withOpacity(0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            height: 38,
+            constraints: const BoxConstraints(minWidth: 0),
+            decoration: BoxDecoration(
+              color: hasBorder
+                  ? (isDark
+                      ? Colors.white.withOpacity(0.08)
+                      : Colors.white.withOpacity(0.55))
+                  : backgroundColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: hasBorder
+                    ? (isDark
+                        ? Colors.white.withOpacity(0.12)
+                        : Colors.white.withOpacity(0.6))
+                    : Colors.transparent,
+                width: 0.9,
+              ),
+              gradient: !hasBorder
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(0.18),
+                        Colors.transparent,
+                      ],
+                    )
+                  : null,
+              boxShadow: !hasBorder
+                  ? [
+                      BoxShadow(
+                        color: backgroundColor.withOpacity(0.28),
+                        blurRadius: 10,
+                        spreadRadius: -2,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                    ),
                   ),
-                ],
-        ),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                text,
-                maxLines: 1,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
                 ),
               ),
             ),
@@ -915,20 +1042,35 @@ class ProfileIconActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
         onTap();
       },
-      child: Container(
-        height: 38,
-        width: 38,
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.border),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? Colors.white.withOpacity(0.08)
+                  : Colors.white.withOpacity(0.55),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withOpacity(0.12)
+                    : Colors.white.withOpacity(0.6),
+                width: 0.9,
+              ),
+            ),
+            child: Icon(icon, color: color, size: 18),
+          ),
         ),
-        child: Icon(icon, color: color, size: 18),
       ),
     );
   }
@@ -953,6 +1095,8 @@ class ProfileStickyTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return SliverPersistentHeader(
       pinned: true,
       delegate: ProfileSliverHeaderDelegate(
@@ -967,64 +1111,87 @@ class ProfileStickyTabBar extends StatelessWidget {
                 child: Container(
                   margin: const EdgeInsets.fromLTRB(12, 7, 12, 5),
                   padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
+                  child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: AppColors.border.withOpacity(0.48),
-                    ),
-                  ),
-                  child: TabBar(
-                    controller: tabController,
-                    dividerColor: AppColors.transparent,
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    indicator: BoxDecoration(
-                      color: AppColors.secondary.withOpacity(0.13),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: AppColors.secondary.withOpacity(0.24),
-                      ),
-                    ),
-                    labelColor: AppColors.secondary,
-                    unselectedLabelColor: AppColors.textSecondary,
-                    labelStyle: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    splashFactory: NoSplash.splashFactory,
-                    overlayColor: const WidgetStatePropertyAll<Color>(
-                      AppColors.transparent,
-                    ),
-                    tabs: tabs
-                        .map(
-                          (tab) => Tab(
-                            height: 39,
-                            child: Tooltip(
-                              message: tab.label,
-                              child: showIconAndLabel
-                                  ? Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(tab.icon, size: 17),
-                                        const SizedBox(width: 6),
-                                        Flexible(
-                                          child: Text(
-                                            tab.label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : Icon(tab.icon, size: 19),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.background
+                              .withOpacity(isDark ? 0.6 : 0.72),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isDark
+                                ? Colors.white.withOpacity(0.1)
+                                : Colors.white.withOpacity(0.55),
+                            width: 0.9,
+                          ),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white.withOpacity(
+                                isDark ? 0.04 : 0.14,
+                              ),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                        child: TabBar(
+                          controller: tabController,
+                          dividerColor: AppColors.transparent,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicator: BoxDecoration(
+                            color: AppColors.secondary.withOpacity(0.13),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.secondary.withOpacity(0.24),
                             ),
                           ),
-                        )
-                        .toList(),
+                          labelColor: AppColors.secondary,
+                          unselectedLabelColor: AppColors.textSecondary,
+                          labelStyle: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          unselectedLabelStyle: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          splashFactory: NoSplash.splashFactory,
+                          overlayColor: const WidgetStatePropertyAll<Color>(
+                            AppColors.transparent,
+                          ),
+                          tabs: tabs
+                              .map(
+                                (tab) => Tab(
+                                  height: 39,
+                                  child: Tooltip(
+                                    message: tab.label,
+                                    child: showIconAndLabel
+                                        ? Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(tab.icon, size: 17),
+                                              const SizedBox(width: 6),
+                                              Flexible(
+                                                child: Text(
+                                                  tab.label,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          )
+                                        : Icon(tab.icon, size: 19),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

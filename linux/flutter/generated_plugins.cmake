@@ -3,13 +3,14 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  app_links_linux
   audioplayers_linux
   desktop_drop
   file_selector_linux
   flutter_secure_storage_linux
-  gtk
   open_file_linux
   record_linux
+  stream_thumbnail
   stream_webrtc_flutter
   url_launcher_linux
 )

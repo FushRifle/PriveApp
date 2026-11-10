@@ -80,7 +80,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     AppPageHeader(
                       title: 'Settings',
                       subtitle: 'Account, privacy and preferences',
-                      leadingIcon: Icons.arrow_back_rounded,
+                      leadingIcon: Icons.chevron_left_rounded,
                       onLeadingTap: () => Navigator.maybePop(context),
                     ),
                     Expanded(

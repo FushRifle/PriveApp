@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:clique/core/router/named_routes.dart';
 import 'package:clique/core/models/status_model.dart';
@@ -389,25 +390,32 @@ class _StatusViewPageState extends State<StatusViewPage>
                 left: 0,
                 right: 0,
                 child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.black.withOpacity(0.28),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: AppColors.white.withOpacity(0.2),
-                      ),
-                    ),
-                    child: Text(
-                      'Paused',
-                      style: TextStyle(
-                        color: AppColors.white.withOpacity(0.9),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.22),
+                            width: 0.9,
+                          ),
+                        ),
+                        child: Text(
+                          'Paused',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.95),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -520,16 +528,21 @@ class _StatusViewPageState extends State<StatusViewPage>
         alignment: alignment,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Material(
-            color: AppColors.primary.withOpacity(0.58),
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox(
-                width: 50,
-                height: 50,
-                child: Icon(icon, color: AppColors.white, size: 30),
+          child: ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Material(
+                color: Colors.white.withOpacity(0.14),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onTap,
+                  child: SizedBox(
+                    width: 50,
+                    height: 50,
+                    child: Icon(icon, color: AppColors.white, size: 30),
+                  ),
+                ),
               ),
             ),
           ),
@@ -659,7 +672,17 @@ class _StatusViewPageState extends State<StatusViewPage>
             height: 40,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.white, width: 2),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.65),
+                width: 1.6,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.28),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: ClipOval(
               child: _buildAvatar(story.user.avatar),
@@ -676,6 +699,9 @@ class _StatusViewPageState extends State<StatusViewPage>
                     color: AppColors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
+                    shadows: [
+                      Shadow(color: Colors.black, blurRadius: 6),
+                    ],
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -683,28 +709,28 @@ class _StatusViewPageState extends State<StatusViewPage>
                 Text(
                   story.time,
                   style: TextStyle(
-                    color: AppColors.white.withOpacity(0.7),
+                    color: AppColors.white.withOpacity(0.78),
                     fontSize: 12,
+                    shadows: const [
+                      Shadow(color: Colors.black, blurRadius: 4),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
           if (_isVideoStory(story))
-            IconButton(
+            _GlassIconButton(
               tooltip: _isMuted ? 'Turn sound on' : 'Mute story',
               onPressed: () {
                 HapticFeedback.selectionClick();
                 setState(() => _isMuted = !_isMuted);
               },
-              icon: Icon(
-                _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                color: AppColors.white,
-                size: 23,
-              ),
+              icon:
+                  _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
             ),
-          IconButton(
-            icon: const Icon(Icons.close, color: AppColors.white, size: 28),
+          _GlassIconButton(
+            icon: Icons.close,
             onPressed: () {
               HapticFeedback.lightImpact();
               if (Navigator.canPop(context)) {
@@ -718,12 +744,8 @@ class _StatusViewPageState extends State<StatusViewPage>
             },
           ),
           if (_isOwnStory(story))
-            IconButton(
-              icon: const Icon(
-                Icons.more_horiz,
-                color: AppColors.white,
-                size: 28,
-              ),
+            _GlassIconButton(
+              icon: Icons.more_horiz,
               onPressed: () {
                 HapticFeedback.lightImpact();
                 _showStoryOptions(story);
@@ -819,13 +841,29 @@ class _StatusViewPageState extends State<StatusViewPage>
         right: 16,
         child: Align(
           alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: () => _shareStory(story),
-            icon: const Icon(Icons.share_outlined),
-            label: const Text('Share'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.card.withOpacity(.72),
-              foregroundColor: AppColors.white,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: FilledButton.icon(
+                onPressed: () => _shareStory(story),
+                icon: const Icon(Icons.share_outlined),
+                label: const Text(
+                  'Share',
+                  style: TextStyle(color: Colors.white),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white.withOpacity(0.14),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    side: BorderSide(
+                      color: Colors.white.withOpacity(0.22),
+                      width: 0.9,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -839,72 +877,84 @@ class _StatusViewPageState extends State<StatusViewPage>
       child: Row(
         children: [
           Expanded(
-            child: Container(
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.card.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: AppColors.border.withOpacity(0.3),
-                  width: 1,
-                ),
-              ),
-              child: TextField(
-                controller: _replyController,
-                focusNode: _replyFocusNode,
-                style: const TextStyle(color: AppColors.white),
-                decoration: InputDecoration(
-                  hintText: 'Send message',
-                  hintStyle: TextStyle(
-                    color: AppColors.white.withOpacity(0.6),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.22),
+                      width: 0.9,
+                    ),
                   ),
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
+                  child: TextField(
+                    controller: _replyController,
+                    focusNode: _replyFocusNode,
+                    style: const TextStyle(color: AppColors.white),
+                    decoration: InputDecoration(
+                      hintText: 'Send message',
+                      hintStyle: TextStyle(
+                        color: AppColors.white.withOpacity(0.6),
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
+                    ),
+                    onSubmitted: (value) {
+                      if (value.trim().isNotEmpty) {
+                        _sendReply(value, story);
+                      }
+                    },
                   ),
                 ),
-                onSubmitted: (value) {
-                  if (value.trim().isNotEmpty) {
-                    _sendReply(value, story);
-                  }
-                },
               ),
             ),
           ),
           const SizedBox(width: 12),
           _buildLikeButton(story),
           const SizedBox(width: 8),
-          IconButton(
-            onPressed: () => _showRepostSheet(story),
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              transitionBuilder: (child, animation) {
-                return ScaleTransition(
-                  scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
-                  child: FadeTransition(opacity: animation, child: child),
-                );
-              },
-              child: Icon(
-                story.isReshared
-                    ? Icons.repeat_on_rounded
-                    : Icons.repeat_rounded,
-                key: ValueKey<bool>(story.isReshared),
-                color: AppColors.white,
-                size: 22,
+          ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: IconButton(
+                onPressed: () => _showRepostSheet(story),
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  transitionBuilder: (child, animation) {
+                    return ScaleTransition(
+                      scale:
+                          Tween<double>(begin: 0.7, end: 1).animate(animation),
+                      child: FadeTransition(opacity: animation, child: child),
+                    );
+                  },
+                  child: Icon(
+                    story.isReshared
+                        ? Icons.repeat_on_rounded
+                        : Icons.repeat_rounded,
+                    key: ValueKey<bool>(story.isReshared),
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                style: IconButton.styleFrom(
+                  backgroundColor: story.isReshared
+                      ? AppColors.primary.withOpacity(0.82)
+                      : Colors.white.withOpacity(0.14),
+                  foregroundColor: Colors.white,
+                  shape: const CircleBorder(),
+                  side: BorderSide(
+                    color: Colors.white.withOpacity(0.22),
+                    width: 0.9,
+                  ),
+                  padding: const EdgeInsets.all(10),
+                ),
               ),
-            ),
-            style: IconButton.styleFrom(
-              backgroundColor: story.isReshared
-                  ? AppColors.primary.withOpacity(0.82)
-                  : AppColors.card.withOpacity(0.7),
-              foregroundColor: AppColors.white,
-              shape: const CircleBorder(),
-              side: BorderSide(
-                color: AppColors.white.withOpacity(0.3),
-                width: 1,
-              ),
-              padding: const EdgeInsets.all(10),
             ),
           ),
           const SizedBox(width: 8),
@@ -914,27 +964,38 @@ class _StatusViewPageState extends State<StatusViewPage>
                 _sendReply(_replyController.text, story);
               }
             },
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.primary,
-              ),
-              child: _isSendingReply
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.white,
-                      ),
-                    )
-                  : const Icon(
-                      Icons.send,
-                      color: AppColors.white,
-                      size: 20,
+            child: ClipOval(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.primary.withOpacity(0.92),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.22),
+                      width: 0.9,
                     ),
+                  ),
+                  child: _isSendingReply
+                      ? const Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.white,
+                            ),
+                          ),
+                        )
+                      : const Icon(
+                          Icons.send,
+                          color: AppColors.white,
+                          size: 20,
+                        ),
+                ),
+              ),
             ),
           ),
         ],
@@ -958,21 +1019,29 @@ class _StatusViewPageState extends State<StatusViewPage>
           opacity: _showReplySent ? 1 : 0,
           duration: const Duration(milliseconds: 180),
           child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.black.withOpacity(0.72),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AppColors.white.withOpacity(0.4),
-                ),
-              ),
-              child: const Text(
-                'Reply sent',
-                style: TextStyle(
-                  color: AppColors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.25),
+                      width: 0.9,
+                    ),
+                  ),
+                  child: const Text(
+                    'Reply sent',
+                    style: TextStyle(
+                      color: AppColors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -990,44 +1059,50 @@ class _StatusViewPageState extends State<StatusViewPage>
       scale: liked ? 1.1 : 1.0,
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutBack,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: liked
-              ? AppColors.redColor.withOpacity(0.14)
-              : AppColors.card.withOpacity(0.7),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: liked
-                ? AppColors.redColor.withOpacity(0.55)
-                : AppColors.white.withOpacity(0.3),
-            width: 1,
-          ),
-        ),
-        child: IconButton(
-          onPressed: () => _likeStory(story),
-          onLongPress: () => _showStoryReactionPicker(story),
-          icon: AnimatedSwitcher(
+      child: ClipOval(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
-            transitionBuilder: (child, animation) {
-              return ScaleTransition(
-                scale: Tween<double>(begin: 0.65, end: 1).animate(animation),
-                child: FadeTransition(opacity: animation, child: child),
-              );
-            },
-            child: Icon(
-              liked ? reaction.icon : Icons.favorite_border,
-              key: ValueKey<bool>(liked),
-              color: liked ? reaction.color : AppColors.white,
-              size: 22,
+            curve: Curves.easeOut,
+            decoration: BoxDecoration(
+              color: liked
+                  ? AppColors.redColor.withOpacity(0.16)
+                  : Colors.white.withOpacity(0.14),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: liked
+                    ? AppColors.redColor.withOpacity(0.55)
+                    : Colors.white.withOpacity(0.22),
+                width: 0.9,
+              ),
             ),
-          ),
-          style: IconButton.styleFrom(
-            backgroundColor: AppColors.transparent,
-            foregroundColor: liked ? AppColors.redColor : AppColors.white,
-            shape: const CircleBorder(),
-            padding: const EdgeInsets.all(10),
+            child: IconButton(
+              onPressed: () => _likeStory(story),
+              onLongPress: () => _showStoryReactionPicker(story),
+              icon: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                transitionBuilder: (child, animation) {
+                  return ScaleTransition(
+                    scale:
+                        Tween<double>(begin: 0.65, end: 1).animate(animation),
+                    child: FadeTransition(opacity: animation, child: child),
+                  );
+                },
+                child: Icon(
+                  liked ? reaction.icon : Icons.favorite_border,
+                  key: ValueKey<bool>(liked),
+                  color: liked ? reaction.color : AppColors.white,
+                  size: 22,
+                ),
+              ),
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.transparent,
+                foregroundColor: liked ? AppColors.redColor : AppColors.white,
+                shape: const CircleBorder(),
+                padding: const EdgeInsets.all(10),
+              ),
+            ),
           ),
         ),
       ),
@@ -1145,36 +1220,81 @@ class _StatusViewPageState extends State<StatusViewPage>
 
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
       builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.repeat_rounded),
-                  title: const Text('Repost'),
-                  subtitle: const Text('Share this status instantly'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _repostStory(story);
-                  },
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.card.withOpacity(0.72),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(18)),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.25),
+                  width: 0.9,
                 ),
-                ListTile(
-                  leading: const Icon(Icons.edit_note_rounded),
-                  title: const Text('Repost with caption'),
-                  subtitle: const Text('Add a note before sharing'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _showRepostCaptionDialog(story);
-                  },
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(0.08),
+                    Colors.transparent,
+                  ],
                 ),
-              ],
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(
+                        leading: const Icon(
+                          Icons.repeat_rounded,
+                          color: Colors.white,
+                        ),
+                        title: const Text(
+                          'Repost',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                        subtitle: Text(
+                          'Share this status instantly',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                          ),
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _repostStory(story);
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.edit_note_rounded,
+                          color: Colors.white,
+                        ),
+                        title: const Text(
+                          'Repost with caption',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                        subtitle: Text(
+                          'Add a note before sharing',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                          ),
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _showRepostCaptionDialog(story);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -1187,32 +1307,131 @@ class _StatusViewPageState extends State<StatusViewPage>
 
     showDialog<void>(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.4),
       builder: (_) {
-        return AlertDialog(
-          backgroundColor: AppColors.card,
-          title: const Text('Repost with caption'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              hintText: 'Add a caption',
-              border: OutlineInputBorder(),
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: AppColors.card.withOpacity(0.72),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.25),
+                    width: 0.9,
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withOpacity(0.08),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Repost with caption',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: controller,
+                      autofocus: true,
+                      maxLines: 3,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: 'Add a caption',
+                        hintStyle: TextStyle(
+                          color: Colors.white.withOpacity(0.5),
+                        ),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.08),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: Colors.white.withOpacity(0.22),
+                            width: 0.9,
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: Colors.white.withOpacity(0.22),
+                            width: 0.9,
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.primary.withOpacity(0.55),
+                            width: 0.9,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                          ),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                            child: FilledButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                _repostStory(story,
+                                    caption: controller.text.trim());
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor:
+                                    AppColors.primary.withOpacity(0.92),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                elevation: 0,
+                              ),
+                              child: const Text(
+                                'Repost',
+                                style: TextStyle(color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                _repostStory(story, caption: controller.text.trim());
-              },
-              child: const Text('Repost'),
-            ),
-          ],
         );
       },
     ).whenComplete(controller.dispose);
@@ -1248,28 +1467,55 @@ class _StatusViewPageState extends State<StatusViewPage>
   void _showStoryOptions(Story story) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
       builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.delete_outline),
-                  title: const Text('Delete Status'),
-                  textColor: AppColors.redColor,
-                  iconColor: AppColors.redColor,
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _confirmDeleteStory(story);
-                  },
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.card.withOpacity(0.72),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(18)),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.25),
+                  width: 0.9,
                 ),
-              ],
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(0.08),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(
+                        leading: Icon(
+                          Icons.delete_outline,
+                          color: AppColors.redColor,
+                        ),
+                        title: Text(
+                          'Delete Status',
+                          style: TextStyle(color: AppColors.redColor),
+                        ),
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _confirmDeleteStory(story);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -1307,29 +1553,91 @@ class _StatusViewPageState extends State<StatusViewPage>
   void _confirmDeleteStory(Story story) {
     showDialog<void>(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.4),
       builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.card,
-          title: const Text('Delete story?'),
-          content: const Text(
-            'This will remove the story immediately and cannot be undone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-                await _deleteStory(story);
-              },
-              child: Text(
-                'Delete',
-                style: TextStyle(color: AppColors.redColor),
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: AppColors.card.withOpacity(0.72),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.25),
+                    width: 0.9,
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withOpacity(0.08),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Delete story?',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'This will remove the story immediately and cannot be undone.',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.75),
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                          ),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        TextButton(
+                          onPressed: () async {
+                            Navigator.pop(dialogContext);
+                            await _deleteStory(story);
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.redColor,
+                          ),
+                          child: Text(
+                            'Delete',
+                            style: TextStyle(color: AppColors.redColor),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
         );
       },
     );
@@ -1358,6 +1666,43 @@ class _StatusViewPageState extends State<StatusViewPage>
     } catch (_) {
       return null;
     }
+  }
+}
+
+/// Glass circular icon button used in the story viewer header.
+class _GlassIconButton extends StatelessWidget {
+  final IconData icon;
+  final String? tooltip;
+  final VoidCallback onPressed;
+
+  const _GlassIconButton({
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final child = ClipOval(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Material(
+          color: Colors.white.withOpacity(0.14),
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 42,
+              height: 42,
+              child: Icon(icon, color: AppColors.white, size: 23),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return tooltip == null ? child : Tooltip(message: tooltip!, child: child);
   }
 }
 
@@ -1403,7 +1748,6 @@ class _StoryTextBubble extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // WhatsApp style text with background
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,

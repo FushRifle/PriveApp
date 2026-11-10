@@ -13,9 +13,7 @@ class LocalCacheService {
   static bool _initialized = false;
   static Future<void>? _initializationFuture;
   static const _secureStorage = FlutterSecureStorage(
-    aOptions: AndroidOptions(
-      encryptedSharedPreferences: true,
-    ),
+    aOptions: AndroidOptions(),
   );
   static const _appLockHiveKey = 'hive_app_lock_cipher_key';
   static const _encryptedCacheVersionKey = 'hive_cache_encrypted_v1';

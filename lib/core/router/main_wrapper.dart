@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,10 +73,26 @@ class _MainWrapperState extends State<MainWrapper>
         curve: Curves.easeInOut,
       ),
     );
+
+    // Force hide system navigation bar / status bar on Android & iOS.
+    _hideSystemBars();
+    SystemChrome.setSystemUIChangeCallback(
+        (bool systemOverlaysAreVisible) async {
+      if (systemOverlaysAreVisible) {
+        // Small delay so the OS finishes its reveal animation before we re-hide.
+        await Future.delayed(const Duration(milliseconds: 300));
+        if (mounted) _hideSystemBars();
+      }
+    });
+  }
+
+  Future<void> _hideSystemBars() {
+    return SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   @override
   void dispose() {
+    SystemChrome.setSystemUIChangeCallback(null);
     _pageController.dispose();
     _feedBloc.close();
     _storiesBloc.close();
@@ -186,6 +203,7 @@ class _MainWrapperState extends State<MainWrapper>
           _onTabChanged(0);
         },
         child: Scaffold(
+          extendBody: true, // 👈 lets content flow behind the glass bar
           backgroundColor: AppColors.background,
           body: Stack(
             children: [
@@ -232,7 +250,7 @@ class _MainWrapperState extends State<MainWrapper>
                   ),
                 ),
               ),
-              // Floating bottom bar with glass effect
+              // Floating glass bottom bar
               if (_showBottomBar)
                 Positioned(
                   left: 18,
@@ -242,73 +260,92 @@ class _MainWrapperState extends State<MainWrapper>
                     clipBehavior: Clip.none,
                     alignment: Alignment.topCenter,
                     children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: backgroundColor.withOpacity(
-                            isDarkMode ? 0.96 : 0.94,
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: isDarkMode
-                                ? Colors.white.withOpacity(0.12)
-                                : Colors.white.withOpacity(0.82),
-                            width: 0.9,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(
-                                isDarkMode ? 0.24 : 0.1,
+                      // 🧊 Liquid glass container
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: backgroundColor.withOpacity(
+                                isDarkMode ? 0.55 : 0.62,
                               ),
-                              blurRadius: 18,
-                              offset: const Offset(0, 7),
-                            ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          child: SizedBox(
-                            height: 48,
-                            child: Row(
-                              children: [
-                                _buildNavItem(
-                                  icon: Icons.home_rounded,
-                                  navIndex: 0,
-                                  isSelected: _navBarIndex == 0,
-                                  unselectedColor: unselectedColor,
-                                ),
-                                _buildNavItem(
-                                  icon: Icons.play_circle_fill_rounded,
-                                  navIndex: 1,
-                                  isSelected: _navBarIndex == 1,
-                                  unselectedColor: unselectedColor,
-                                ),
-                                const Expanded(child: SizedBox.shrink()),
-                                _buildNavItem(
-                                  icon: Icons.date_range_rounded,
-                                  navIndex: 3,
-                                  isSelected: _navBarIndex == 3,
-                                  unselectedColor: unselectedColor,
-                                ),
-                                BlocSelector<ChatBloc, ChatState, int>(
-                                  selector: (state) => state.conversations.fold(
-                                    0,
-                                    (total, conversation) =>
-                                        total + conversation.unreadCount,
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: isDarkMode
+                                    ? Colors.white.withOpacity(0.12)
+                                    : Colors.white.withOpacity(0.82),
+                                width: 0.9,
+                              ),
+                              // Subtle top highlight for the "glass edge" look
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Colors.white.withOpacity(
+                                    isDarkMode ? 0.06 : 0.18,
                                   ),
-                                  builder: (context, unreadCount) {
-                                    return _buildNavItem(
-                                      icon: Icons.send_rounded,
-                                      navIndex: 4,
-                                      isSelected: _navBarIndex == 4,
-                                      unselectedColor: unselectedColor,
-                                      badgeCount: unreadCount,
-                                    );
-                                  },
+                                  Colors.transparent,
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(
+                                    isDarkMode ? 0.24 : 0.1,
+                                  ),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 7),
                                 ),
                               ],
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              child: SizedBox(
+                                height: 48,
+                                child: Row(
+                                  children: [
+                                    _buildNavItem(
+                                      icon: Icons.home_rounded,
+                                      navIndex: 0,
+                                      isSelected: _navBarIndex == 0,
+                                      unselectedColor: unselectedColor,
+                                    ),
+                                    _buildNavItem(
+                                      icon: Icons.play_circle_fill_rounded,
+                                      navIndex: 1,
+                                      isSelected: _navBarIndex == 1,
+                                      unselectedColor: unselectedColor,
+                                    ),
+                                    const Expanded(child: SizedBox.shrink()),
+                                    _buildNavItem(
+                                      icon: Icons.date_range_rounded,
+                                      navIndex: 3,
+                                      isSelected: _navBarIndex == 3,
+                                      unselectedColor: unselectedColor,
+                                    ),
+                                    BlocSelector<ChatBloc, ChatState, int>(
+                                      selector: (state) =>
+                                          state.conversations.fold(
+                                        0,
+                                        (total, conversation) =>
+                                            total + conversation.unreadCount,
+                                      ),
+                                      builder: (context, unreadCount) {
+                                        return _buildNavItem(
+                                          icon: Icons.send_rounded,
+                                          navIndex: 4,
+                                          isSelected: _navBarIndex == 4,
+                                          unselectedColor: unselectedColor,
+                                          badgeCount: unreadCount,
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),

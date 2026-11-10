@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -190,11 +192,11 @@ class _ChatSettingsPageState extends State<ChatSettingsPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        surfaceTintColor: AppColors.transparent,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: _text, size: 22),
+          icon: Icon(Icons.chevron_left_rounded, color: _text, size: 22),
           onPressed: () => Navigator.pop(context),
         ),
         centerTitle: false,
@@ -218,6 +220,32 @@ class _ChatSettingsPageState extends State<ChatSettingsPage> {
               ),
             ),
           ],
+        ),
+        flexibleSpace: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.background.withOpacity(_isDark ? 0.62 : 0.74),
+                border: Border(
+                  bottom: BorderSide(
+                    color: _isDark
+                        ? Colors.white.withOpacity(0.08)
+                        : Colors.black.withOpacity(0.04),
+                    width: 0.8,
+                  ),
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(_isDark ? 0.04 : 0.14),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
       body: BlocConsumer<ChatBloc, ChatState>(
@@ -535,13 +563,39 @@ class _ChatSettingsPageState extends State<ChatSettingsPage> {
   }
 
   Widget _buildSettingsCard(List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _border.withOpacity(0.65)),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          decoration: BoxDecoration(
+            color: _surface.withOpacity(_isDark ? 0.55 : 0.72),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: _isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.white.withOpacity(0.55),
+              width: 0.9,
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(_isDark ? 0.04 : 0.14),
+                Colors.transparent,
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(_isDark ? 0.24 : 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(children: children),
+        ),
       ),
-      child: Column(children: children),
     );
   }
 
@@ -549,14 +603,60 @@ class _ChatSettingsPageState extends State<ChatSettingsPage> {
       height: 1, indent: 58, color: AppColors.divider.withOpacity(0.55));
 
   Widget _settingIcon(IconData icon, {Color color = AppColors.secondary}) {
-    return Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(10),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: _isDark
+                  ? Colors.white.withOpacity(0.08)
+                  : Colors.white.withOpacity(0.45),
+              width: 0.8,
+            ),
+          ),
+          child: Icon(icon, color: color, size: 18),
+        ),
       ),
-      child: Icon(icon, color: color, size: 18),
+    );
+  }
+
+  /// Reusable glass sheet wrapper.
+  Widget _glassSheet({
+    required Widget child,
+    double radius = 24,
+  }) {
+    return ClipRRect(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          decoration: BoxDecoration(
+            color: _surface.withOpacity(_isDark ? 0.55 : 0.72),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+            border: Border.all(
+              color: _isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.white.withOpacity(0.55),
+              width: 0.9,
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(_isDark ? 0.05 : 0.18),
+                Colors.transparent,
+              ],
+            ),
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 
@@ -564,74 +664,79 @@ class _ChatSettingsPageState extends State<ChatSettingsPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: _surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
       builder: (context) => StatefulBuilder(
         builder: (context, setStateModal) => DefaultTabController(
           length: ChatWallpapers.categories.length,
-          child: Container(
-            height: MediaQuery.of(context).size.height * 0.8,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                        color: AppColors.greyColor.withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(2))),
-                Text('Choose Wallpaper',
-                    style: AppTheme.blackTextStyle
-                        .copyWith(fontWeight: FontWeight.bold, fontSize: 18)),
-                const SizedBox(height: 16),
-                TabBar(
-                  isScrollable: true,
-                  labelColor: AppColors.primary,
-                  unselectedLabelColor: _mutedText,
-                  indicatorColor: AppColors.primary,
-                  tabs: ChatWallpapers.categories.keys
-                      .map((category) => Tab(text: category))
-                      .toList(),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: TabBarView(
-                    children:
-                        ChatWallpapers.categories.values.map((wallpapers) {
-                      return GridView.builder(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          childAspectRatio: 1.2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                        ),
-                        itemCount: wallpapers.length,
-                        itemBuilder: (context, index) {
-                          final wallpaper = wallpapers[index];
-                          final isSelected = _wallpaper == wallpaper.id;
-                          return _WallpaperOptionCard(
-                            wallpaper: wallpaper,
-                            isSelected: isSelected,
-                            onTap: () async {
-                              final asset = wallpaper.asset;
-                              if (asset != null) {
-                                await precacheImage(AssetImage(asset), context);
-                                if (!mounted || !context.mounted) return;
-                              }
-                              setState(() => _wallpaper = wallpaper.id);
-                              _updateSettings(showSnackbar: true);
-                              Navigator.pop(context);
+          child: _glassSheet(
+            radius: 20,
+            child: SizedBox(
+              height: MediaQuery.of(context).size.height * 0.8,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                            color: AppColors.greyColor.withOpacity(0.3),
+                            borderRadius: BorderRadius.circular(2))),
+                    Text('Choose Wallpaper',
+                        style: AppTheme.blackTextStyle.copyWith(
+                            fontWeight: FontWeight.bold, fontSize: 18)),
+                    const SizedBox(height: 16),
+                    TabBar(
+                      isScrollable: true,
+                      labelColor: AppColors.primary,
+                      unselectedLabelColor: _mutedText,
+                      indicatorColor: AppColors.primary,
+                      tabs: ChatWallpapers.categories.keys
+                          .map((category) => Tab(text: category))
+                          .toList(),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: TabBarView(
+                        children:
+                            ChatWallpapers.categories.values.map((wallpapers) {
+                          return GridView.builder(
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              childAspectRatio: 1.2,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                            ),
+                            itemCount: wallpapers.length,
+                            itemBuilder: (context, index) {
+                              final wallpaper = wallpapers[index];
+                              final isSelected = _wallpaper == wallpaper.id;
+                              return _WallpaperOptionCard(
+                                wallpaper: wallpaper,
+                                isSelected: isSelected,
+                                onTap: () async {
+                                  final asset = wallpaper.asset;
+                                  if (asset != null) {
+                                    await precacheImage(
+                                        AssetImage(asset), context);
+                                    if (!mounted || !context.mounted) return;
+                                  }
+                                  setState(() => _wallpaper = wallpaper.id);
+                                  _updateSettings(showSnackbar: true);
+                                  Navigator.pop(context);
+                                },
+                              );
                             },
                           );
-                        },
-                      );
-                    }).toList(),
-                  ),
+                        }).toList(),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -642,61 +747,77 @@ class _ChatSettingsPageState extends State<ChatSettingsPage> {
   void _showColorPicker() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: _surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                    color: AppColors.greyColor.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(2))),
-            Text('Choose Chat Color',
-                style: AppTheme.blackTextStyle
-                    .copyWith(fontWeight: FontWeight.bold, fontSize: 18)),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: _colorOptions
-                  .map((color) => GestureDetector(
-                        onTap: () {
-                          setState(() => _chatColor = color.id);
-                          _updateSettings(showSnackbar: true);
-                          Navigator.pop(context);
-                        },
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 60,
-                              height: 60,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: color.color,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
+      builder: (context) => _glassSheet(
+        radius: 20,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                      color: AppColors.greyColor.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(2))),
+              Text('Choose Chat Color',
+                  style: AppTheme.blackTextStyle
+                      .copyWith(fontWeight: FontWeight.bold, fontSize: 18)),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: _colorOptions
+                    .map((color) => GestureDetector(
+                          onTap: () {
+                            setState(() => _chatColor = color.id);
+                            _updateSettings(showSnackbar: true);
+                            Navigator.pop(context);
+                          },
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 60,
+                                height: 60,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: color.color,
+                                  border: Border.all(
+                                    color: _isDark
+                                        ? Colors.white.withOpacity(0.15)
+                                        : Colors.white.withOpacity(0.6),
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black
+                                          .withOpacity(_isDark ? 0.28 : 0.08),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: _chatColor == color.id
+                                    ? const Center(
+                                        child: Icon(Icons.check,
+                                            color: AppColors.white, size: 30))
+                                    : null,
                               ),
-                              child: _chatColor == color.id
-                                  ? const Center(
-                                      child: Icon(Icons.check,
-                                          color: AppColors.white, size: 30))
-                                  : null,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(color.name,
-                                style: AppTheme.greyTextStyle
-                                    .copyWith(fontSize: 12)),
-                          ],
-                        ),
-                      ))
-                  .toList(),
-            ),
-            const SizedBox(height: 16),
-          ],
+                              const SizedBox(height: 8),
+                              Text(color.name,
+                                  style: AppTheme.greyTextStyle
+                                      .copyWith(fontSize: 12)),
+                            ],
+                          ),
+                        ))
+                    .toList(),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -706,39 +827,42 @@ class _ChatSettingsPageState extends State<ChatSettingsPage> {
     final sounds = ['default', 'classic', 'gentle', 'pop', 'ping'];
     showModalBottomSheet(
       context: context,
-      backgroundColor: _surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(top: 12),
-                decoration: BoxDecoration(
-                    color: AppColors.greyColor.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(2))),
-            const SizedBox(height: 16),
-            Text('Choose Notification Sound',
-                style: AppTheme.blackTextStyle
-                    .copyWith(fontWeight: FontWeight.bold, fontSize: 18)),
-            const SizedBox(height: 16),
-            ...sounds.map((sound) => ListTile(
-                  title: Text(_capitalize(sound),
-                      style: AppTheme.blackTextStyle.copyWith(fontSize: 16)),
-                  trailing: _notificationSound == sound
-                      ? Icon(Icons.check_circle, color: AppColors.text)
-                      : null,
-                  onTap: () {
-                    setState(() => _notificationSound = sound);
-                    _updateSettings(showSnackbar: true);
-                    Navigator.pop(context);
-                  },
-                )),
-            const SizedBox(height: 16),
-          ],
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
+      builder: (context) => _glassSheet(
+        radius: 20,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(top: 12),
+                  decoration: BoxDecoration(
+                      color: AppColors.greyColor.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(2))),
+              const SizedBox(height: 16),
+              Text('Choose Notification Sound',
+                  style: AppTheme.blackTextStyle
+                      .copyWith(fontWeight: FontWeight.bold, fontSize: 18)),
+              const SizedBox(height: 16),
+              ...sounds.map((sound) => ListTile(
+                    title: Text(_capitalize(sound),
+                        style: AppTheme.blackTextStyle.copyWith(fontSize: 16)),
+                    trailing: _notificationSound == sound
+                        ? Icon(Icons.check_circle, color: _text)
+                        : null,
+                    onTap: () {
+                      setState(() => _notificationSound = sound);
+                      _updateSettings(showSnackbar: true);
+                      Navigator.pop(context);
+                    },
+                  )),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -748,39 +872,43 @@ class _ChatSettingsPageState extends State<ChatSettingsPage> {
     final durations = ['1 hour', '8 hours', '24 hours', '7 days', 'Always'];
     showModalBottomSheet(
       context: context,
-      backgroundColor: _surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(top: 12),
-                decoration: BoxDecoration(
-                    color: AppColors.greyColor.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(2))),
-            const SizedBox(height: 16),
-            Text('Mute notifications',
-                style: AppTheme.blackTextStyle
-                    .copyWith(fontWeight: FontWeight.bold, fontSize: 18)),
-            const SizedBox(height: 16),
-            ...durations.map((duration) => ListTile(
-                  title: Text(duration,
-                      style: AppTheme.blackTextStyle.copyWith(fontSize: 16)),
-                  trailing: _muteDuration == duration
-                      ? const Icon(Icons.check_circle, color: AppColors.primary)
-                      : null,
-                  onTap: () {
-                    setState(() => _muteDuration = duration);
-                    _updateSettings();
-                    Navigator.pop(context);
-                  },
-                )),
-            const SizedBox(height: 16),
-          ],
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
+      builder: (context) => _glassSheet(
+        radius: 20,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(top: 12),
+                  decoration: BoxDecoration(
+                      color: AppColors.greyColor.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(2))),
+              const SizedBox(height: 16),
+              Text('Mute notifications',
+                  style: AppTheme.blackTextStyle
+                      .copyWith(fontWeight: FontWeight.bold, fontSize: 18)),
+              const SizedBox(height: 16),
+              ...durations.map((duration) => ListTile(
+                    title: Text(duration,
+                        style: AppTheme.blackTextStyle.copyWith(fontSize: 16)),
+                    trailing: _muteDuration == duration
+                        ? const Icon(Icons.check_circle,
+                            color: AppColors.primary)
+                        : null,
+                    onTap: () {
+                      setState(() => _muteDuration = duration);
+                      _updateSettings();
+                      Navigator.pop(context);
+                    },
+                  )),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -800,20 +928,22 @@ class _WallpaperOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.transparent,
+            color: isSelected ? AppColors.primary : Colors.transparent,
             width: 3,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.black.withOpacity(0.1),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
+              color: Colors.black.withOpacity(isDark ? 0.24 : 0.1),
+              blurRadius: 6,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -852,21 +982,31 @@ class _WallpaperOptionCard extends StatelessWidget {
                 bottom: 8,
                 left: 8,
                 right: 8,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.black.withOpacity(0.62),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    wallpaper.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.black.withOpacity(0.55),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.15),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Text(
+                        wallpaper.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ),

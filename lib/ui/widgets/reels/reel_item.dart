@@ -1152,7 +1152,7 @@ class _ReelItemState extends State<ReelItem>
               EffectText(
                 text: caption,
                 style: TextStyle(
-                  color: AppColors.text,
+                  color: AppColors.white,
                   fontSize: 14,
                   height: 1.5,
                 ),

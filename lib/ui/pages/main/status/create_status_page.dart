@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
+
 import 'package:clique/app/configs/colors.dart';
 import 'package:clique/app/configs/theme.dart';
 import 'package:clique/bloc/status/stories_bloc.dart';
@@ -272,76 +274,129 @@ class _CreateStatusPageState extends State<CreateStatusPage>
   }
 
   Widget _buildHeader() {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.backgroundColor,
-        border: Border(
-          bottom: BorderSide(color: AppColors.border.withOpacity(0.65)),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: 'Close story composer',
-              onPressed: _isSubmitting ? null : _handleBack,
-              style: IconButton.styleFrom(
-                backgroundColor: AppColors.card,
-                foregroundColor: AppColors.text,
-                fixedSize: const Size.square(38),
-              ),
-              icon: const Icon(Icons.close_rounded, size: 20),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                'Create story',
-                style: AppTheme.blackTextStyle.copyWith(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
-                ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final headerTint =
+        AppColors.backgroundColor.withOpacity(isDark ? 0.62 : 0.74);
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          decoration: BoxDecoration(
+            color: headerTint,
+            border: Border(
+              bottom: BorderSide(
+                color: isDark
+                    ? Colors.white.withOpacity(0.08)
+                    : Colors.black.withOpacity(0.04),
+                width: 0.8,
               ),
             ),
-            FilledButton(
-              onPressed: _hasContent && !_isSubmitting ? _shareStatus : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
-                disabledBackgroundColor: AppColors.border.withOpacity(0.55),
-                disabledForegroundColor: AppColors.textHint,
-                minimumSize: const Size(88, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
-              child: _isSubmitting
-                  ? const SizedBox.square(
-                      dimension: 17,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.white,
-                      ),
-                    )
-                  : const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.send_rounded, size: 16),
-                        SizedBox(width: 7),
-                        Text(
-                          'Share',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                Colors.transparent,
+              ],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+            child: Row(
+              children: [
+                ClipOval(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: IconButton(
+                      tooltip: 'Close story composer',
+                      onPressed: _isSubmitting ? null : _handleBack,
+                      style: IconButton.styleFrom(
+                        backgroundColor:
+                            Colors.white.withOpacity(isDark ? 0.08 : 0.55),
+                        foregroundColor: AppColors.text,
+                        fixedSize: const Size.square(38),
+                        shape: const CircleBorder(
+                          side: BorderSide(
+                            color: Colors.white24,
+                            width: 0.9,
                           ),
                         ),
-                      ],
+                      ),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 20,
+                        color: Colors.white,
+                      ),
                     ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'Create story',
+                    style: AppTheme.whiteTextStyle.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: FilledButton(
+                      onPressed:
+                          _hasContent && !_isSubmitting ? _shareStatus : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _hasContent && !_isSubmitting
+                            ? AppColors.primary.withOpacity(0.92)
+                            : Colors.white.withOpacity(isDark ? 0.08 : 0.5),
+                        foregroundColor: AppColors.white,
+                        disabledBackgroundColor:
+                            Colors.white.withOpacity(isDark ? 0.08 : 0.5),
+                        disabledForegroundColor: AppColors.textHint,
+                        minimumSize: const Size(88, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: _isSubmitting
+                          ? const SizedBox.square(
+                              dimension: 17,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.white,
+                              ),
+                            )
+                          : const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.send_rounded,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 7),
+                                Text(
+                                  'Share',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -449,6 +504,7 @@ class _CreateStatusPageState extends State<CreateStatusPage>
                 (constraints.maxWidth * 0.72).clamp(240.0, 300.0);
             final drawerHeight =
                 (constraints.maxHeight * 0.48).clamp(200.0, 270.0);
+            final isDark = Theme.of(context).brightness == Brightness.dark;
 
             return Align(
               alignment: Alignment.centerRight,
@@ -464,63 +520,84 @@ class _CreateStatusPageState extends State<CreateStatusPage>
                     duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOut,
                     opacity: _isComposerOptionsOpen ? 1 : 0,
-                    child: Container(
-                      width: drawerWidth,
-                      height: drawerHeight,
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-                      decoration: BoxDecoration(
-                        color: AppColors.card,
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.08),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.26),
-                            blurRadius: 30,
-                            offset: const Offset(0, 12),
-                          ),
-                        ],
-                      ),
-                      child: SafeArea(
-                        top: false,
-                        bottom: false,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: SingleChildScrollView(
-                                physics: const BouncingScrollPhysics(),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    StyleControls(
-                                      fontSize: _fontSize,
-                                      textLength:
-                                          _textController.text.trim().length,
-                                      selectedColor: _selectedColor,
-                                      backgroundColors: _backgroundColors,
-                                      onFontSizeChanged: (value) =>
-                                          setState(() => _fontSize = value),
-                                      onFontSizeChangeEnd:
-                                          _closeComposerOptions,
-                                      onColorSelected: (color) {
-                                        HapticFeedback.selectionClick();
-                                        setState(() {
-                                          _selectedColor = color;
-                                          _selectedMediaFile = null;
-                                          _selectedMediaType = null;
-                                          _isPreviewVideoReady = false;
-                                        });
-                                        _disposePreviewVideoController();
-                                        _closeComposerOptions();
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                        child: Container(
+                          width: drawerWidth,
+                          height: drawerHeight,
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                          decoration: BoxDecoration(
+                            color: AppColors.card
+                                .withOpacity(isDark ? 0.55 : 0.72),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.1)
+                                  : Colors.white.withOpacity(0.55),
+                              width: 0.9,
                             ),
-                          ],
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                                Colors.transparent,
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black
+                                    .withOpacity(isDark ? 0.26 : 0.08),
+                                blurRadius: 30,
+                                offset: const Offset(0, 12),
+                              ),
+                            ],
+                          ),
+                          child: SafeArea(
+                            top: false,
+                            bottom: false,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    physics: const BouncingScrollPhysics(),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        StyleControls(
+                                          fontSize: _fontSize,
+                                          textLength: _textController.text
+                                              .trim()
+                                              .length,
+                                          selectedColor: _selectedColor,
+                                          backgroundColors: _backgroundColors,
+                                          onFontSizeChanged: (value) =>
+                                              setState(() => _fontSize = value),
+                                          onFontSizeChangeEnd:
+                                              _closeComposerOptions,
+                                          onColorSelected: (color) {
+                                            HapticFeedback.selectionClick();
+                                            setState(() {
+                                              _selectedColor = color;
+                                              _selectedMediaFile = null;
+                                              _selectedMediaType = null;
+                                              _isPreviewVideoReady = false;
+                                            });
+                                            _disposePreviewVideoController();
+                                            _closeComposerOptions();
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -535,66 +612,90 @@ class _CreateStatusPageState extends State<CreateStatusPage>
   }
 
   void _showMediaPicker() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      barrierColor: Colors.black.withOpacity(0.35),
       builder: (context) {
-        return Container(
-          margin: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E2030),
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: ClipRRect(
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.white.withOpacity(0.08)),
-          ),
-          child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 12),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(2),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.white.withOpacity(0.55),
+                    width: 0.9,
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(
-                    'Add Media',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
+                child: SafeArea(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 12),
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Text(
+                          'Add Media',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _MediaPickerOption(
+                        icon: Icons.photo_library_rounded,
+                        title: 'Choose from Gallery',
+                        subtitle: 'Select photos or videos',
+                        onTap: _showGalleryMediaTypePicker,
+                      ),
+                      _MediaPickerOption(
+                        icon: Icons.videocam_rounded,
+                        title: 'Choose Video',
+                        subtitle: 'Capture a video clip',
+                        onTap: () =>
+                            _pickMedia(ImageSource.gallery, mediaType: 'video'),
+                      ),
+                      _MediaPickerOption(
+                        icon: Icons.camera_alt_rounded,
+                        title: 'Take Photo',
+                        subtitle: 'Capture with camera',
+                        onTap: () =>
+                            _pickMedia(ImageSource.camera, mediaType: 'image'),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                _MediaPickerOption(
-                  icon: Icons.photo_library_rounded,
-                  title: 'Choose from Gallery',
-                  subtitle: 'Select photos or videos',
-                  onTap: _showGalleryMediaTypePicker,
-                ),
-                _MediaPickerOption(
-                  icon: Icons.videocam_rounded,
-                  title: 'Choose Video',
-                  subtitle: 'Capture a video clip',
-                  onTap: () =>
-                      _pickMedia(ImageSource.gallery, mediaType: 'video'),
-                ),
-                _MediaPickerOption(
-                  icon: Icons.camera_alt_rounded,
-                  title: 'Take Photo',
-                  subtitle: 'Capture with camera',
-                  onTap: () =>
-                      _pickMedia(ImageSource.camera, mediaType: 'image'),
-                ),
-                const SizedBox(height: 16),
-              ],
+              ),
             ),
           ),
         );
@@ -604,38 +705,65 @@ class _CreateStatusPageState extends State<CreateStatusPage>
 
   void _showGalleryMediaTypePicker() {
     Navigator.pop(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
       builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.image_outlined),
-                  title: const Text('Photo'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _pickMedia(ImageSource.gallery,
-                        mediaType: 'image', closeSheet: false);
-                  },
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(18)),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.white.withOpacity(0.55),
+                  width: 0.9,
                 ),
-                ListTile(
-                  leading: const Icon(Icons.videocam_outlined),
-                  title: const Text('Video'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _pickMedia(ImageSource.gallery,
-                        mediaType: 'video', closeSheet: false);
-                  },
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                    Colors.transparent,
+                  ],
                 ),
-              ],
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.image_outlined),
+                        title: const Text('Photo'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _pickMedia(ImageSource.gallery,
+                              mediaType: 'image', closeSheet: false);
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.videocam_outlined),
+                        title: const Text('Video'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _pickMedia(ImageSource.gallery,
+                              mediaType: 'video', closeSheet: false);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -704,10 +832,13 @@ class _CreateStatusPageState extends State<CreateStatusPage>
   }
 
   void _showHashtagSheet() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
@@ -715,112 +846,160 @@ class _CreateStatusPageState extends State<CreateStatusPage>
               padding: EdgeInsets.only(
                 bottom: MediaQuery.viewInsetsOf(context).bottom,
               ),
-              child: Container(
-                margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E2030),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: ClipRRect(
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: Colors.white.withOpacity(0.08)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Add Hashtags',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                      decoration: BoxDecoration(
+                        color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withOpacity(0.1)
+                              : Colors.white.withOpacity(0.55),
+                          width: 0.9,
+                        ),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                            Colors.transparent,
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Increase discoverability with relevant tags',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.5),
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      TextField(
-                        controller: _hashtagController,
-                        autofocus: true,
-                        style: const TextStyle(color: Colors.white),
-                        textInputAction: TextInputAction.done,
-                        onChanged: (_) => setSheetState(() {}),
-                        onSubmitted: (value) {
-                          _addHashtags(value);
-                          setSheetState(() {});
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'Type tags separated by space or comma',
-                          hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.3),
-                          ),
-                          prefixIcon: Icon(
-                            Icons.tag_rounded,
-                            color: AppColors.primary.withOpacity(0.7),
-                          ),
-                          filled: true,
-                          fillColor: Colors.white.withOpacity(0.05),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide(
-                              color: AppColors.primary.withOpacity(0.3),
+                      child: SafeArea(
+                        top: false,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Add Hashtags',
+                              style: TextStyle(
+                                color: AppColors.text,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (_currentDraftHashtags.isNotEmpty)
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: _currentDraftHashtags.map((tag) {
-                            return HashtagChip(
-                              tag: tag,
-                              onRemove: () {
-                                _removeHashtag(tag);
+                            const SizedBox(height: 4),
+                            Text(
+                              'Increase discoverability with relevant tags',
+                              style: TextStyle(
+                                color:
+                                    AppColors.textSecondary.withOpacity(0.75),
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            TextField(
+                              controller: _hashtagController,
+                              autofocus: true,
+                              style: TextStyle(color: AppColors.text),
+                              textInputAction: TextInputAction.done,
+                              onChanged: (_) => setSheetState(() {}),
+                              onSubmitted: (value) {
+                                _addHashtags(value);
                                 setSheetState(() {});
                               },
-                            );
-                          }).toList(),
-                        ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            _addHashtags(_hashtagController.text);
-                            Navigator.pop(context);
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(52),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Type tags separated by space or comma',
+                                hintStyle: TextStyle(
+                                  color: AppColors.textHint
+                                      .withOpacity(isDark ? 0.5 : 0.7),
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.tag_rounded,
+                                  color: AppColors.primary.withOpacity(0.7),
+                                ),
+                                filled: true,
+                                fillColor: Colors.white
+                                    .withOpacity(isDark ? 0.06 : 0.5),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: isDark
+                                        ? Colors.white.withOpacity(0.08)
+                                        : Colors.white.withOpacity(0.55),
+                                    width: 0.9,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: isDark
+                                        ? Colors.white.withOpacity(0.08)
+                                        : Colors.white.withOpacity(0.55),
+                                    width: 0.9,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: AppColors.primary.withOpacity(0.5),
+                                    width: 0.9,
+                                  ),
+                                ),
+                              ),
                             ),
-                            elevation: 0,
-                          ),
-                          child: const Text(
-                            'Add Tags',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                            const SizedBox(height: 16),
+                            if (_currentDraftHashtags.isNotEmpty)
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: _currentDraftHashtags.map((tag) {
+                                  return HashtagChip(
+                                    tag: tag,
+                                    onRemove: () {
+                                      _removeHashtag(tag);
+                                      setSheetState(() {});
+                                    },
+                                  );
+                                }).toList(),
+                              ),
+                            const SizedBox(height: 20),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: BackdropFilter(
+                                  filter:
+                                      ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                  child: ElevatedButton(
+                                    onPressed: () {
+                                      _addHashtags(_hashtagController.text);
+                                      Navigator.pop(context);
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor:
+                                          AppColors.primary.withOpacity(0.92),
+                                      foregroundColor: Colors.white,
+                                      minimumSize: const Size.fromHeight(52),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      elevation: 0,
+                                    ),
+                                    child: const Text(
+                                      'Add Tags',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -999,100 +1178,127 @@ class _CreateStatusPageState extends State<CreateStatusPage>
   }
 
   void _confirmDiscard() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showDialog<void>(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.4),
       builder: (dialogContext) {
         return Dialog(
-          backgroundColor: const Color(0xFF1E2030),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.1),
-                    shape: BoxShape.circle,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.white.withOpacity(0.55),
+                    width: 0.9,
                   ),
-                  child: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: Colors.red,
-                    size: 32,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Discard Story?',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Your story draft will be permanently deleted.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: BorderSide(
-                            color: Colors.white.withOpacity(0.2),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        child: const Text(
-                          'Keep Editing',
-                          style: TextStyle(
-                            fontSize: 12,
-                          ),
-                        ),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: Colors.red,
+                        size: 32,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(dialogContext);
-                          Navigator.pop(context);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red.withOpacity(0.2),
-                          foregroundColor: Colors.red,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          minimumSize: const Size.fromHeight(48),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'Discard',
-                          style: TextStyle(
-                            fontSize: 12,
-                          ),
-                        ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Discard Story?',
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Your story draft will be permanently deleted.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textSecondary.withOpacity(0.75),
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(dialogContext),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.text,
+                              side: BorderSide(
+                                color: isDark
+                                    ? Colors.white.withOpacity(0.2)
+                                    : Colors.white.withOpacity(0.55),
+                                width: 0.9,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            child: const Text(
+                              'Keep Editing',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(dialogContext);
+                              Navigator.pop(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red.withOpacity(0.2),
+                              foregroundColor: Colors.red,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              minimumSize: const Size.fromHeight(48),
+                              elevation: 0,
+                            ),
+                            child: const Text(
+                              'Discard',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -1163,55 +1369,76 @@ class _MediaPickerOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: AppColors.primary, size: 24),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.08)
+                                  : Colors.white.withOpacity(0.45),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Icon(icon, color: AppColors.primary, size: 24),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.5),
-                          fontSize: 12,
-                        ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: TextStyle(
+                              color: AppColors.textSecondary.withOpacity(0.7),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textSecondary.withOpacity(0.5),
+                    ),
+                  ],
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: Colors.white.withOpacity(0.3),
-                ),
-              ],
+              ),
             ),
           ),
         ),

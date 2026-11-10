@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,13 +38,24 @@ class MessageBubble extends StatelessWidget {
     final otherBubbleColor = isDark ? AppColors.darkCard : AppColors.lightCard;
     final otherTextColor = isDark ? AppColors.darkText : AppColors.lightText;
     final ownBubbleColor =
-        isSoftFailed ? chatColor.withOpacity(0.78) : chatColor;
+        isSoftFailed ? chatColor.withOpacity(0.72) : chatColor.withOpacity(0.9);
     final borderRadius = BorderRadius.only(
       topLeft: const Radius.circular(18),
       topRight: const Radius.circular(18),
       bottomLeft: Radius.circular(isMe ? 18 : 6),
       bottomRight: Radius.circular(isMe ? 6 : 18),
     );
+
+    final bubbleGlassTint = isMe
+        ? ownBubbleColor
+        : otherBubbleColor.withOpacity(isDark ? 0.6 : 0.75);
+    final bubbleBorderColor = isMe
+        ? (isSoftFailed
+            ? AppColors.white.withOpacity(0.3)
+            : Colors.white.withOpacity(0.18))
+        : (isDark
+            ? Colors.white.withOpacity(0.1)
+            : Colors.white.withOpacity(0.55));
 
     return RepaintBoundary(
       child: Padding(
@@ -71,73 +84,90 @@ class MessageBubble extends StatelessWidget {
                     onReply?.call();
                   }
                 },
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: isMe ? ownBubbleColor : otherBubbleColor,
-                    borderRadius: borderRadius,
-                    border: isMe
-                        ? Border.all(
-                            color: isSoftFailed
-                                ? AppColors.white.withOpacity(0.26)
-                                : AppColors.transparent,
-                          )
-                        : Border.all(
-                            color: isDark
-                                ? AppColors.darkCardBorder
-                                : AppColors.lightCardBorder,
-                          ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (message.sourceType == 'story' ||
-                          message.sourceType == 'status' ||
-                          message.messageType == 'status_reply')
-                        _buildStatusReplyPreview(isMe),
-                      if (message.replyToId != null) _buildReplyPreview(isMe),
-                      _buildMessageContent(isMe, context, otherTextColor),
-                      if (isSoftFailed && onRetry != null) ...[
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: onRetry,
-                          borderRadius: BorderRadius.circular(999),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.white.withOpacity(0.14),
+                child: ClipRRect(
+                  borderRadius: borderRadius,
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(
+                      sigmaX: isMe ? 0 : 14,
+                      sigmaY: isMe ? 0 : 14,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: bubbleGlassTint,
+                        borderRadius: borderRadius,
+                        border: Border.all(
+                          color: bubbleBorderColor,
+                          width: 0.9,
+                        ),
+                        gradient: isMe
+                            ? LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Colors.white.withOpacity(0.18),
+                                  Colors.transparent,
+                                ],
+                              )
+                            : null,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (message.sourceType == 'story' ||
+                              message.sourceType == 'status' ||
+                              message.messageType == 'status_reply')
+                            _buildStatusReplyPreview(isMe),
+                          if (message.replyToId != null)
+                            _buildReplyPreview(isMe),
+                          _buildMessageContent(isMe, context, otherTextColor),
+                          if (isSoftFailed && onRetry != null) ...[
+                            const SizedBox(height: 6),
+                            InkWell(
+                              onTap: onRetry,
                               borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.refresh_rounded,
-                                  size: 12,
-                                  color: AppColors.white,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
                                 ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Tap to retry',
-                                  style: TextStyle(
-                                    color: AppColors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
+                                decoration: BoxDecoration(
+                                  color: AppColors.white.withOpacity(0.18),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: AppColors.white.withOpacity(0.25),
+                                    width: 0.8,
                                   ),
                                 ),
-                              ],
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.refresh_rounded,
+                                      size: 12,
+                                      color: AppColors.white,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Tap to retry',
+                                      style: TextStyle(
+                                        color: AppColors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 4),
-                      _buildTimeAndStatus(isMe),
-                    ],
+                          ],
+                          const SizedBox(height: 4),
+                          _buildTimeAndStatus(isMe),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -154,13 +184,14 @@ class MessageBubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: isMe
-            ? AppColors.white.withOpacity(0.14)
+            ? AppColors.white.withOpacity(0.16)
             : AppColors.primary.withOpacity(0.08),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isMe
-              ? AppColors.white.withOpacity(0.22)
+              ? AppColors.white.withOpacity(0.24)
               : AppColors.primary.withOpacity(0.25),
+          width: 0.8,
         ),
       ),
       child: Row(
@@ -196,9 +227,16 @@ class MessageBubble extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color:
-            isMe ? AppColors.white.withOpacity(0.15) : AppColors.grey.shade100,
+        color: isMe
+            ? AppColors.white.withOpacity(0.16)
+            : AppColors.grey.shade100.withOpacity(0.75),
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isMe
+              ? AppColors.white.withOpacity(0.2)
+              : Colors.white.withOpacity(0.4),
+          width: 0.8,
+        ),
       ),
       child: Row(
         children: [
@@ -291,14 +329,23 @@ class MessageBubble extends StatelessWidget {
                 ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.black.withOpacity(0.5),
-                shape: BoxShape.circle,
+            ClipOval(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.black.withOpacity(0.45),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.2),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: const Icon(Icons.play_arrow,
+                      color: AppColors.white, size: 40),
+                ),
               ),
-              child: const Icon(Icons.play_arrow,
-                  color: AppColors.white, size: 40),
             ),
           ],
         ),
@@ -335,7 +382,9 @@ class MessageBubble extends StatelessWidget {
           _formatTime(message.createdAt),
           style: TextStyle(
             fontSize: 10,
-            color: isMe ? AppColors.white : AppColors.text,
+            color: isMe
+                ? AppColors.white.withOpacity(0.85)
+                : AppColors.text.withOpacity(0.7),
           ),
         ),
         if (isMe) ...[
@@ -348,46 +397,52 @@ class MessageBubble extends StatelessWidget {
 
   Widget _buildStatusIcon() {
     if (message.isPending) {
-      return const Row(
+      return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             'Sending',
-            style: TextStyle(fontSize: 10, color: AppColors.white),
+            style: TextStyle(
+              fontSize: 10,
+              color: AppColors.white.withOpacity(0.85),
+            ),
           ),
-          SizedBox(width: 2),
-          Icon(Icons.schedule, size: 12, color: AppColors.white),
+          const SizedBox(width: 2),
+          Icon(Icons.schedule,
+              size: 12, color: AppColors.white.withOpacity(0.85)),
         ],
       );
     }
 
-    // For own messages - show status indicators
-    // Check if message has been read
     if (message.isRead) {
-      return const Row(
+      return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             'Read',
-            style: TextStyle(fontSize: 10, color: AppColors.white),
+            style: TextStyle(
+              fontSize: 10,
+              color: AppColors.white.withOpacity(0.85),
+            ),
           ),
-          SizedBox(width: 2),
-          Icon(Icons.done_all, size: 12, color: AppColors.white),
+          const SizedBox(width: 2),
+          Icon(Icons.done_all,
+              size: 12, color: AppColors.white.withOpacity(0.85)),
         ],
       );
     }
 
-    // Message sent but not read yet - show delivered (double checkmark)
-    // You can add a 'isDelivered' field to MessageModel if needed
-    // For now, we'll show sent status
-    return const Row(
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.done, size: 12, color: AppColors.white60),
-        SizedBox(width: 2),
+        Icon(Icons.done, size: 12, color: AppColors.white.withOpacity(0.7)),
+        const SizedBox(width: 2),
         Text(
           'Delivered',
-          style: TextStyle(fontSize: 9, color: AppColors.white60),
+          style: TextStyle(
+            fontSize: 9,
+            color: AppColors.white.withOpacity(0.7),
+          ),
         ),
       ],
     );
@@ -395,80 +450,107 @@ class MessageBubble extends StatelessWidget {
 
   void _showMessageOptions(BuildContext context) {
     final isMe = message.isOwn;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(top: 12),
-              decoration: BoxDecoration(
-                color: AppColors.greyColor.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(2),
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
+      isScrollControlled: true,
+      builder: (context) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(20)),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.white.withOpacity(0.55),
+                width: 0.9,
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                  Colors.transparent,
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            if (!isMe) ...[
-              _buildOptionTile(
-                icon: Icons.reply,
-                label: 'Reply',
-                color: AppColors.primary,
-                onTap: () {
-                  Navigator.pop(context);
-                  onReply?.call();
-                },
+            child: SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(top: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.greyColor.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (!isMe) ...[
+                    _buildOptionTile(
+                      icon: Icons.reply,
+                      label: 'Reply',
+                      color: AppColors.primary,
+                      onTap: () {
+                        Navigator.pop(context);
+                        onReply?.call();
+                      },
+                    ),
+                  ],
+                  if (message.message.trim().isNotEmpty)
+                    _buildOptionTile(
+                      icon: Icons.copy,
+                      label: 'Copy',
+                      color: AppColors.primary,
+                      onTap: () {
+                        Navigator.pop(context);
+                        _copyToClipboard(context);
+                      },
+                    ),
+                  if (message.isPending && onRetry != null)
+                    _buildOptionTile(
+                      icon: Icons.refresh_rounded,
+                      label: 'Retry send',
+                      color: AppColors.primary,
+                      onTap: () {
+                        Navigator.pop(context);
+                        onRetry?.call();
+                      },
+                    ),
+                  if (isMe)
+                    _buildOptionTile(
+                      icon: Icons.delete_outline,
+                      label: 'Delete',
+                      color: AppColors.red,
+                      onTap: () {
+                        Navigator.pop(context);
+                        _showDeleteDialog(context);
+                      },
+                    ),
+                  if (!isMe)
+                    _buildOptionTile(
+                      icon: Icons.flag_outlined,
+                      label: 'Report',
+                      color: AppColors.red,
+                      onTap: () {
+                        Navigator.pop(context);
+                        _showReportDialog(context);
+                      },
+                    ),
+                  const SizedBox(height: 16),
+                ],
               ),
-            ],
-            if (message.message.trim().isNotEmpty)
-              _buildOptionTile(
-                icon: Icons.copy,
-                label: 'Copy',
-                color: AppColors.primary,
-                onTap: () {
-                  Navigator.pop(context);
-                  _copyToClipboard(context);
-                },
-              ),
-            if (message.isPending && onRetry != null)
-              _buildOptionTile(
-                icon: Icons.refresh_rounded,
-                label: 'Retry send',
-                color: AppColors.primary,
-                onTap: () {
-                  Navigator.pop(context);
-                  onRetry?.call();
-                },
-              ),
-            if (isMe)
-              _buildOptionTile(
-                icon: Icons.delete_outline,
-                label: 'Delete',
-                color: AppColors.red,
-                onTap: () {
-                  Navigator.pop(context);
-                  _showDeleteDialog(context);
-                },
-              ),
-            if (!isMe)
-              _buildOptionTile(
-                icon: Icons.flag_outlined,
-                label: 'Report',
-                color: AppColors.red,
-                onTap: () {
-                  Navigator.pop(context);
-                  _showReportDialog(context);
-                },
-              ),
-            const SizedBox(height: 16),
-          ],
+            ),
+          ),
         ),
       ),
     );

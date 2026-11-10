@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
+
 import 'package:audio_waveforms/audio_waveforms.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -45,7 +47,6 @@ class _ChatInputBarState extends State<ChatInputBar> {
   Timer? _typingTimer;
   StreamSubscription<Duration>? _recordingDurationSubscription;
 
-  // Track if there's text for real-time updates
   bool _hasText = false;
   bool _isRecording = false;
   bool _isStartingRecording = false;
@@ -241,55 +242,85 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
   void _showAttachmentMenu() {
     _focusNode.unfocus();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(top: 12),
-              decoration: BoxDecoration(
-                color: AppColors.greyColor.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(2),
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
+      builder: (context) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.white.withOpacity(0.55),
+                width: 0.9,
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                  Colors.transparent,
+                ],
               ),
             ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildAttachmentOption(
-                    Icons.image, 'Gallery', AppColors.attachmentPurple, () {
-                  Navigator.pop(context);
-                  widget.onPickImage();
-                }),
-                _buildAttachmentOption(
-                    Icons.camera_alt, 'Camera', AppColors.attachmentCyan, () {
-                  Navigator.pop(context);
-                  widget.onPickCamera();
-                }),
-                _buildAttachmentOption(
-                    Icons.videocam, 'Video', AppColors.attachmentGreen, () {
-                  Navigator.pop(context);
-                  widget.onPickVideo();
-                }),
-                _buildAttachmentOption(
-                    Icons.folder, 'Document', AppColors.attachmentAmber, () {
-                  Navigator.pop(context);
-                  widget.onPickDocument();
-                }),
-              ],
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(top: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.greyColor.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _buildAttachmentOption(
+                          Icons.image, 'Gallery', AppColors.attachmentPurple,
+                          () {
+                        Navigator.pop(context);
+                        widget.onPickImage();
+                      }),
+                      _buildAttachmentOption(
+                          Icons.camera_alt, 'Camera', AppColors.attachmentCyan,
+                          () {
+                        Navigator.pop(context);
+                        widget.onPickCamera();
+                      }),
+                      _buildAttachmentOption(
+                          Icons.videocam, 'Video', AppColors.attachmentGreen,
+                          () {
+                        Navigator.pop(context);
+                        widget.onPickVideo();
+                      }),
+                      _buildAttachmentOption(
+                          Icons.folder, 'Document', AppColors.attachmentAmber,
+                          () {
+                        Navigator.pop(context);
+                        widget.onPickDocument();
+                      }),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
             ),
-            const SizedBox(height: 24),
-          ],
+          ),
         ),
       ),
     );
@@ -299,36 +330,38 @@ class _ChatInputBarState extends State<ChatInputBar> {
       IconData icon, String label, Color color, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        child: Column(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [color.withOpacity(0.15), color.withOpacity(0.05)],
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: color.withOpacity(0.24),
+                    width: 1,
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: color.withOpacity(0.2), width: 1),
+                child: Icon(icon, color: color, size: 28),
               ),
-              child: Icon(icon, color: color, size: 28),
             ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: AppTheme.blackTextStyle.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: AppTheme.blackTextStyle.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
             ),
-          ],
-        ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }
@@ -340,131 +373,164 @@ class _ChatInputBarState extends State<ChatInputBar> {
     final isReplyingToSelf = replyTo.isOwn;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCard : AppColors.grey.shade50,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? AppColors.darkDivider : AppColors.grey.shade200,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 3,
-            height: 30,
-            decoration: BoxDecoration(
-              color: widget.sendButtonColor,
-              borderRadius: BorderRadius.circular(2),
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+            border: Border(
+              top: BorderSide(
+                color: isDark
+                    ? Colors.white.withOpacity(0.08)
+                    : Colors.white.withOpacity(0.55),
+                width: 0.8,
+              ),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          child: Row(
+            children: [
+              Container(
+                width: 3,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: widget.sendButtonColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.reply, size: 12, color: widget.sendButtonColor),
-                    const SizedBox(width: 6),
+                    Row(
+                      children: [
+                        Icon(Icons.reply,
+                            size: 12, color: widget.sendButtonColor),
+                        const SizedBox(width: 6),
+                        Text(
+                          isReplyingToSelf
+                              ? 'Replying to yourself'
+                              : 'Replying',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: widget.sendButtonColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
                     Text(
-                      isReplyingToSelf ? 'Replying to yourself' : 'Replying',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: widget.sendButtonColor,
-                      ),
+                      replyTo.message,
+                      style:
+                          const TextStyle(fontSize: 12, color: AppColors.grey),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  replyTo.message,
-                  style: const TextStyle(fontSize: 12, color: AppColors.grey),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: 18, color: AppColors.grey),
+                onPressed: widget.onCancelReply,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.close, size: 18, color: AppColors.grey),
-            onPressed: widget.onCancelReply,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildRecordingBar(Color surfaceColor, bool isDark) {
-    return Container(
-      color: surfaceColor,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            _CircleIconButton(
-              icon: Icons.delete_outline,
-              iconColor: AppColors.red,
-              backgroundColor: AppColors.red.withOpacity(0.1),
-              onTap: _cancelVoiceRecording,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: AppColors.cardColor,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      _formatDuration(_recordingDuration),
-                      style: TextStyle(
-                        color: AppColors.red,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          return AudioWaveforms(
-                            size: Size(constraints.maxWidth, 36),
-                            recorderController: _recorderController,
-                            waveStyle: WaveStyle(
-                              waveColor: widget.sendButtonColor,
-                              extendWaveform: true,
-                              showMiddleLine: false,
-                              spacing: 5,
-                              waveThickness: 3,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
+  Widget _buildRecordingBar(bool isDark) {
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+            border: Border(
+              top: BorderSide(
+                color: isDark
+                    ? Colors.white.withOpacity(0.08)
+                    : Colors.white.withOpacity(0.55),
+                width: 0.8,
               ),
             ),
-            const SizedBox(width: 12),
-            _CircleIconButton(
-              icon: Icons.send_rounded,
-              iconColor: AppColors.white,
-              backgroundColor: widget.sendButtonColor,
-              onTap: _finishVoiceRecording,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Row(
+              children: [
+                _CircleIconButton(
+                  icon: Icons.delete_outline,
+                  iconColor: AppColors.red,
+                  backgroundColor: AppColors.red.withOpacity(0.1),
+                  onTap: _cancelVoiceRecording,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Container(
+                    height: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardColor.withOpacity(0.85),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.08)
+                            : Colors.white.withOpacity(0.5),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          _formatDuration(_recordingDuration),
+                          style: const TextStyle(
+                            color: AppColors.red,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              return AudioWaveforms(
+                                size: Size(constraints.maxWidth, 36),
+                                recorderController: _recorderController,
+                                waveStyle: WaveStyle(
+                                  waveColor: widget.sendButtonColor,
+                                  extendWaveform: true,
+                                  showMiddleLine: false,
+                                  spacing: 5,
+                                  waveThickness: 3,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                _CircleIconButton(
+                  icon: Icons.send_rounded,
+                  iconColor: AppColors.white,
+                  backgroundColor: widget.sendButtonColor,
+                  onTap: _finishVoiceRecording,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -481,9 +547,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
     final isActive = _hasText;
     final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? AppColors.transparent : AppColors.white;
-    final fieldColor =
-        isDark ? AppColors.darkBackgroundPress : AppColors.inputLightBackground;
+    final fieldColor = isDark
+        ? Colors.white.withOpacity(0.08)
+        : AppColors.inputLightBackground.withOpacity(0.85);
 
     return AnimatedPadding(
       duration: const Duration(milliseconds: 180),
@@ -494,142 +560,199 @@ class _ChatInputBarState extends State<ChatInputBar> {
         children: [
           _buildReplyPreview(),
           if (_isRecording)
-            _buildRecordingBar(surfaceColor, isDark)
+            _buildRecordingBar(isDark)
           else
-            Container(
-              color: surfaceColor,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Material(
-                      color: AppColors.transparent,
-                      shape: const CircleBorder(),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: _showAttachmentMenu,
-                        customBorder: const CircleBorder(),
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: AppColors.secondary.withOpacity(0.14),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            Icons.add_rounded,
-                            color: AppColors.secondary,
-                            size: 22,
-                          ),
-                        ),
+            ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.card.withOpacity(isDark ? 0.6 : 0.72),
+                    border: Border(
+                      top: BorderSide(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.08)
+                            : Colors.white.withOpacity(0.55),
+                        width: 0.8,
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: fieldColor,
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: _focusNode.hasFocus
-                              ? [
-                                  BoxShadow(
-                                    color:
-                                        widget.sendButtonColor.withOpacity(0.1),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  child: SafeArea(
+                    top: false,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                            child: Material(
+                              color: Colors.transparent,
+                              shape: const CircleBorder(),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: _showAttachmentMenu,
+                                customBorder: const CircleBorder(),
+                                child: Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.secondary
+                                        .withOpacity(isDark ? 0.18 : 0.14),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? Colors.white.withOpacity(0.08)
+                                          : Colors.white.withOpacity(0.5),
+                                      width: 0.8,
+                                    ),
                                   ),
-                                ]
-                              : null,
-                        ),
-                        child: TextField(
-                          controller: widget.controller,
-                          focusNode: _focusNode,
-                          style: AppTheme.blackTextStyle.copyWith(fontSize: 15),
-                          textCapitalization: TextCapitalization.sentences,
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                          minLines: 1,
-                          maxLines: 5,
-                          onChanged: _handleTyping,
-                          decoration: InputDecoration(
-                            hintText: 'Message',
-                            hintStyle:
-                                AppTheme.greyTextStyle.copyWith(fontSize: 14),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 12,
+                                  child: const Icon(
+                                    Icons.add_rounded,
+                                    color: AppColors.secondary,
+                                    size: 22,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                          onSubmitted: (_) => _handleSend(),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeInOut,
-                      child: Material(
-                        color: AppColors.transparent,
-                        child: InkWell(
-                          onTap: isActive ? _handleSend : _startVoiceRecording,
-                          borderRadius: BorderRadius.circular(28),
+                        const SizedBox(width: 4),
+                        Expanded(
                           child: Container(
-                            width: 48,
-                            height: 48,
                             decoration: BoxDecoration(
-                              gradient: isActive || _isStartingRecording
-                                  ? LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        widget.sendButtonColor,
-                                        widget.sendButtonColor.withOpacity(0.8),
-                                      ],
-                                    )
-                                  : null,
-                              color: isActive || _isStartingRecording
-                                  ? null
-                                  : isDark
-                                      ? AppColors.darkBackgroundPress
-                                      : AppColors.grey.shade200,
-                              shape: BoxShape.circle,
-                              boxShadow: isActive
+                              color: fieldColor,
+                              borderRadius: BorderRadius.circular(28),
+                              border: Border.all(
+                                color: isDark
+                                    ? Colors.white.withOpacity(0.08)
+                                    : Colors.white.withOpacity(0.4),
+                                width: 0.8,
+                              ),
+                              boxShadow: _focusNode.hasFocus
                                   ? [
                                       BoxShadow(
                                         color: widget.sendButtonColor
-                                            .withOpacity(0.3),
-                                        blurRadius: 8,
+                                            .withOpacity(0.12),
+                                        blurRadius: 10,
                                         offset: const Offset(0, 2),
                                       ),
                                     ]
                                   : null,
                             ),
-                            child: _isStartingRecording
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.white,
-                                    ),
-                                  )
-                                : Icon(
-                                    isActive
-                                        ? Icons.arrow_forward_rounded
-                                        : Icons.mic_rounded,
-                                    color: isActive
-                                        ? AppColors.white
-                                        : AppColors.grey.shade400,
-                                    size: 22,
-                                  ),
+                            child: TextField(
+                              controller: widget.controller,
+                              focusNode: _focusNode,
+                              style: AppTheme.blackTextStyle
+                                  .copyWith(fontSize: 15),
+                              textCapitalization: TextCapitalization.sentences,
+                              keyboardType: TextInputType.multiline,
+                              textInputAction: TextInputAction.newline,
+                              minLines: 1,
+                              maxLines: 5,
+                              onChanged: _handleTyping,
+                              decoration: InputDecoration(
+                                hintText: 'Message',
+                                hintStyle: AppTheme.greyTextStyle
+                                    .copyWith(fontSize: 14),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 12,
+                                ),
+                              ),
+                              onSubmitted: (_) => _handleSend(),
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeInOut,
+                          child: Material(
+                            color: AppColors.transparent,
+                            child: InkWell(
+                              onTap:
+                                  isActive ? _handleSend : _startVoiceRecording,
+                              borderRadius: BorderRadius.circular(28),
+                              child: Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  gradient: isActive || _isStartingRecording
+                                      ? LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            widget.sendButtonColor,
+                                            widget.sendButtonColor
+                                                .withOpacity(0.8),
+                                          ],
+                                        )
+                                      : null,
+                                  color: isActive || _isStartingRecording
+                                      ? null
+                                      : (isDark
+                                          ? Colors.white.withOpacity(0.08)
+                                          : AppColors.grey.shade200
+                                              .withOpacity(0.85)),
+                                  shape: BoxShape.circle,
+                                  border: isActive || _isStartingRecording
+                                      ? null
+                                      : Border.all(
+                                          color: isDark
+                                              ? Colors.white.withOpacity(0.08)
+                                              : Colors.white.withOpacity(0.4),
+                                          width: 0.8,
+                                        ),
+                                  boxShadow: isActive
+                                      ? [
+                                          BoxShadow(
+                                            color: widget.sendButtonColor
+                                                .withOpacity(0.3),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: _isStartingRecording
+                                    ? const Center(
+                                        child: SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: AppColors.white,
+                                          ),
+                                        ),
+                                      )
+                                    : Icon(
+                                        isActive
+                                            ? Icons.arrow_forward_rounded
+                                            : Icons.mic_rounded,
+                                        color: isActive
+                                            ? AppColors.white
+                                            : AppColors.grey.shade400,
+                                        size: 22,
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:audio_waveforms/audio_waveforms.dart';
 import 'package:flutter/material.dart';
@@ -661,6 +662,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
       builder: (_) {
         return _PostOptionsSheet(
           isOwnPost: _isOwnPost,
@@ -771,13 +773,17 @@ class _PostAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return SliverAppBar(
       floating: false,
       pinned: true,
       elevation: 0,
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       foregroundColor: AppColors.text,
       centerTitle: false,
+      expandedHeight: 68,
       toolbarHeight: 68,
       titleSpacing: 4,
       title: Column(
@@ -807,7 +813,7 @@ class _PostAppBar extends StatelessWidget {
       leading: Padding(
         padding: const EdgeInsets.only(left: 12, top: 15, bottom: 15),
         child: _AppBarActionButton(
-          icon: Icons.arrow_back_rounded,
+          icon: Icons.chevron_left_rounded,
           onTap: () => Navigator.pop(context),
         ),
       ),
@@ -815,11 +821,37 @@ class _PostAppBar extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(right: 12, top: 15, bottom: 15),
           child: _AppBarActionButton(
-            icon: Icons.more_horiz_rounded,
+            icon: Icons.more_vert_rounded,
             onTap: onMore,
           ),
         ),
       ],
+      flexibleSpace: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.background.withOpacity(isDarkMode ? 0.62 : 0.74),
+              border: Border(
+                bottom: BorderSide(
+                  color: isDarkMode
+                      ? Colors.white.withOpacity(0.08)
+                      : Colors.black.withOpacity(0.04),
+                  width: 0.8,
+                ),
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(isDarkMode ? 0.04 : 0.14),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -854,16 +886,36 @@ class _AppBarActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.secondary,
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: SizedBox(
-          width: 38,
-          height: 38,
-          child: Icon(icon, color: AppColors.white, size: 20),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: isDarkMode
+                    ? Colors.white.withOpacity(0.10)
+                    : Colors.white.withOpacity(0.55),
+                border: Border.all(
+                  color: isDarkMode
+                      ? Colors.white.withOpacity(0.14)
+                      : Colors.black.withOpacity(0.06),
+                  width: 0.9,
+                ),
+              ),
+              child: Icon(icon, color: AppColors.text, size: 20),
+            ),
+          ),
         ),
       ),
     );
@@ -1004,256 +1056,275 @@ class _CommentComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Positioned(
       bottom: 0,
       left: 0,
       right: 0,
-      child: Material(
-        color: AppColors.transparent,
-        child: Container(
-          padding: EdgeInsets.fromLTRB(
-            14,
-            10,
-            14,
-            bottomPadding + 10,
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.card.withOpacity(0.94),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(
+              14,
+              10,
+              14,
+              bottomPadding + 10,
             ),
-            border: Border(
-              top: BorderSide(
-                color: AppColors.cardBorderColor,
+            decoration: BoxDecoration(
+              color: AppColors.card.withOpacity(isDarkMode ? 0.58 : 0.72),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
               ),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.black.withOpacity(0.06),
-                blurRadius: 22,
-                offset: const Offset(0, -8),
+              border: Border(
+                top: BorderSide(
+                  color: isDarkMode
+                      ? Colors.white.withOpacity(0.08)
+                      : Colors.white.withOpacity(0.55),
+                  width: 0.9,
+                ),
               ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (replyingTo != null)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: AppColors.primary.withOpacity(0.14),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Replying to ${replyingTo!.userName}',
-                          style: AppTheme.greyTextStyle.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: onCancelReply,
-                        icon: const Icon(
-                          Icons.close,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                ),
-              if (isRecordingVoice)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.red.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: AppColors.red.withOpacity(0.16),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.mic,
-                        size: 18,
-                        color: AppColors.red,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Recording voice note ${_formatDuration(voiceDuration)}',
-                          style: AppTheme.greyTextStyle.copyWith(
-                            color: AppColors.red,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: onCancelVoiceRecording,
-                        child: const Text('Cancel'),
-                      ),
-                    ],
-                  ),
-                ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: _Avatar(
-                      avatar: avatar,
-                      size: 34,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(26),
-                        border: Border.all(
-                          color: AppColors.cardBorderColor,
-                        ),
-                      ),
-                      child: TokenSuggestionField(
-                        controller: controller,
-                        enabled: !isSending,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) {
-                          if (canSend) onSend();
-                        },
-                        style: const TextStyle(
-                          fontSize: 15,
-                          height: 1.3,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: replyingTo != null
-                              ? 'Write a reply...'
-                              : 'Reply to this thread...',
-                          hintStyle: AppTheme.greyTextStyle.copyWith(
-                            fontSize: 14,
-                            color: AppColors.textHint,
-                          ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 13,
-                          ),
-                        ),
-                        suggestionsBuilder: suggestionsBuilder,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: isRecordingVoice
-                        ? onFinishVoiceRecording
-                        : (isStartingVoiceRecording
-                            ? null
-                            : onStartVoiceRecording),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: isRecordingVoice
-                            ? AppColors.red
-                            : AppColors.primary.withOpacity(0.12),
-                        shape: BoxShape.circle,
-                        boxShadow: !isRecordingVoice
-                            ? [
-                                BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.2),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Center(
-                        child: isStartingVoiceRecording
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  color: AppColors.primary,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Icon(
-                                isRecordingVoice
-                                    ? Icons.stop_rounded
-                                    : Icons.mic_rounded,
-                                size: 20,
-                                color: isRecordingVoice
-                                    ? AppColors.secondary
-                                    : AppColors.primary,
-                              ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: canSend ? onSend : null,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: canSend
-                            ? AppColors.primary
-                            : AppColors.textHint.withOpacity(0.18),
-                        shape: BoxShape.circle,
-                        boxShadow: canSend
-                            ? [
-                                BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.28),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Center(
-                        child: isSending
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  color: AppColors.secondary,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Icon(
-                                Icons.send_rounded,
-                                size: 20,
-                                color:
-                                    canSend ? AppColors.white : AppColors.grey,
-                              ),
-                      ),
-                    ),
-                  ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(isDarkMode ? 0.04 : 0.16),
+                  Colors.transparent,
                 ],
               ),
-            ],
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(isDarkMode ? 0.24 : 0.06),
+                  blurRadius: 22,
+                  offset: const Offset(0, -8),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (replyingTo != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: AppColors.primary.withOpacity(0.14),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Replying to ${replyingTo!.userName}',
+                            style: AppTheme.greyTextStyle.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: onCancelReply,
+                          icon: const Icon(
+                            Icons.close,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                  ),
+                if (isRecordingVoice)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.red.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: AppColors.red.withOpacity(0.16),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.mic,
+                          size: 18,
+                          color: AppColors.red,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Recording voice note ${_formatDuration(voiceDuration)}',
+                            style: AppTheme.greyTextStyle.copyWith(
+                              color: AppColors.red,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: onCancelVoiceRecording,
+                          child: const Text('Cancel'),
+                        ),
+                      ],
+                    ),
+                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: _Avatar(
+                        avatar: avatar,
+                        size: 34,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: AppColors.background.withOpacity(
+                            isDarkMode ? 0.55 : 0.72,
+                          ),
+                          borderRadius: BorderRadius.circular(26),
+                          border: Border.all(
+                            color: isDarkMode
+                                ? Colors.white.withOpacity(0.08)
+                                : Colors.black.withOpacity(0.05),
+                          ),
+                        ),
+                        child: TokenSuggestionField(
+                          controller: controller,
+                          enabled: !isSending,
+                          minLines: 1,
+                          maxLines: 4,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) {
+                            if (canSend) onSend();
+                          },
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.3,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: replyingTo != null
+                                ? 'Write a reply...'
+                                : 'Reply to this thread...',
+                            hintStyle: AppTheme.greyTextStyle.copyWith(
+                              fontSize: 14,
+                              color: AppColors.textHint,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 13,
+                            ),
+                          ),
+                          suggestionsBuilder: suggestionsBuilder,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    GestureDetector(
+                      onTap: isRecordingVoice
+                          ? onFinishVoiceRecording
+                          : (isStartingVoiceRecording
+                              ? null
+                              : onStartVoiceRecording),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: isRecordingVoice
+                              ? AppColors.red
+                              : AppColors.primary.withOpacity(0.12),
+                          shape: BoxShape.circle,
+                          boxShadow: !isRecordingVoice
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.primary.withOpacity(0.2),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Center(
+                          child: isStartingVoiceRecording
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    color: AppColors.primary,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Icon(
+                                  isRecordingVoice
+                                      ? Icons.stop_rounded
+                                      : Icons.mic_rounded,
+                                  size: 20,
+                                  color: isRecordingVoice
+                                      ? AppColors.secondary
+                                      : AppColors.primary,
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: canSend ? onSend : null,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: canSend
+                              ? AppColors.primary
+                              : AppColors.textHint.withOpacity(0.18),
+                          shape: BoxShape.circle,
+                          boxShadow: canSend
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.primary.withOpacity(0.28),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Center(
+                          child: isSending
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    color: AppColors.secondary,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.send_rounded,
+                                  size: 20,
+                                  color: canSend
+                                      ? AppColors.white
+                                      : AppColors.grey,
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1341,57 +1412,79 @@ class _PostOptionsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(30),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 14),
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.greyColor.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.card.withOpacity(isDarkMode ? 0.55 : 0.68),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(30),
             ),
-            _OptionTile(
-              icon: Icons.link,
-              title: 'Copy Link',
-              color: AppColors.black87,
-              onTap: onCopyLink,
+            border: Border.all(
+              color: isDarkMode
+                  ? Colors.white.withOpacity(0.10)
+                  : Colors.white.withOpacity(0.65),
+              width: 0.9,
             ),
-            _OptionTile(
-              icon: Icons.share_outlined,
-              title: 'Share Post',
-              color: AppColors.black87,
-              onTap: onShare,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(isDarkMode ? 0.05 : 0.18),
+                Colors.transparent,
+              ],
             ),
-            if (isOwnPost) ...[
-              const Divider(height: 1),
-              _OptionTile(
-                icon: Icons.delete_outline,
-                title: 'Delete Post',
-                color: AppColors.redAccent,
-                onTap: onDelete,
-              ),
-            ],
-            const Divider(height: 1),
-            _OptionTile(
-              icon: Icons.flag_outlined,
-              title: 'Report',
-              color: AppColors.redAccent,
-              onTap: onReport,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 14),
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.greyColor.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                _OptionTile(
+                  icon: Icons.link,
+                  title: 'Copy Link',
+                  color: AppColors.black87,
+                  onTap: onCopyLink,
+                ),
+                _OptionTile(
+                  icon: Icons.share_outlined,
+                  title: 'Share Post',
+                  color: AppColors.black87,
+                  onTap: onShare,
+                ),
+                if (isOwnPost) ...[
+                  const Divider(height: 1),
+                  _OptionTile(
+                    icon: Icons.delete_outline,
+                    title: 'Delete Post',
+                    color: AppColors.redAccent,
+                    onTap: onDelete,
+                  ),
+                ],
+                const Divider(height: 1),
+                _OptionTile(
+                  icon: Icons.flag_outlined,
+                  title: 'Report',
+                  color: AppColors.redAccent,
+                  onTap: onReport,
+                ),
+                const SizedBox(height: 10),
+              ],
             ),
-            const SizedBox(height: 10),
-          ],
+          ),
         ),
       ),
     );
@@ -1442,6 +1535,8 @@ class _CommentsError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       margin: const EdgeInsets.symmetric(
         horizontal: 20,
@@ -1449,9 +1544,20 @@ class _CommentsError extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.card.withOpacity(isDarkMode ? 0.55 : 0.72),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.cardBorderColor),
+        border: Border.all(
+          color: isDarkMode
+              ? Colors.white.withOpacity(0.10)
+              : Colors.white.withOpacity(0.55),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDarkMode ? 0.24 : 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         children: [

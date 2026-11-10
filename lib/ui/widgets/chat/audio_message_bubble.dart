@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
@@ -106,81 +107,123 @@ class _AudioMessageBubbleState extends State<AudioMessageBubble> {
     final progress = durationMs <= 0
         ? 0.0
         : (_position.inMilliseconds / durationMs).clamp(0.0, 1.0);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tint = widget.isMe
+        ? widget.chatColor.withOpacity(0.9)
+        : AppColors.card.withOpacity(isDark ? 0.55 : 0.72);
+    final borderColor = widget.isMe
+        ? Colors.white.withOpacity(0.18)
+        : (isDark
+            ? Colors.white.withOpacity(0.1)
+            : Colors.white.withOpacity(0.55));
 
-    return Container(
-      constraints: const BoxConstraints(minWidth: 150, maxWidth: 250),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-          color: widget.isMe ? widget.chatColor : AppColors.card,
-          borderRadius: BorderRadius.circular(16),
-          border: BoxBorder.all(color: AppColors.white.withOpacity(0.016))),
-      child: _isLoading
-          ? const SizedBox(
-              height: 50,
-              child: Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            )
-          : Row(
-              children: [
-                GestureDetector(
-                  onTap: _togglePlayback,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: widget.isMe ? AppColors.white : widget.chatColor,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      _isPlaying ? Icons.pause : Icons.play_arrow,
-                      size: 18,
-                      color: widget.isMe ? widget.chatColor : AppColors.white,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: widget.isMe ? 0 : 14,
+          sigmaY: widget.isMe ? 0 : 14,
+        ),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 150, maxWidth: 250),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: tint,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: borderColor, width: 0.9),
+            gradient: widget.isMe
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withOpacity(0.18),
+                      Colors.transparent,
+                    ],
+                  )
+                : null,
+          ),
+          child: _isLoading
+              ? const SizedBox(
+                  height: 50,
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.white,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LinearProgressIndicator(
-                        value: progress,
-                        backgroundColor: widget.isMe
-                            ? AppColors.white24
-                            : AppColors.grey.shade300,
-                        color: widget.isMe ? AppColors.white : widget.chatColor,
+                )
+              : Row(
+                  children: [
+                    GestureDetector(
+                      onTap: _togglePlayback,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color:
+                              widget.isMe ? AppColors.white : widget.chatColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _isPlaying ? Icons.pause : Icons.play_arrow,
+                          size: 18,
+                          color:
+                              widget.isMe ? widget.chatColor : AppColors.white,
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            _formatDuration(_position),
-                            style: TextStyle(
-                              fontSize: 10,
-                              color:
-                                  widget.isMe ? AppColors.text : AppColors.text,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 3,
+                              backgroundColor: widget.isMe
+                                  ? AppColors.white24
+                                  : AppColors.grey.shade300,
+                              color: widget.isMe
+                                  ? AppColors.white
+                                  : widget.chatColor,
                             ),
                           ),
-                          const Spacer(),
-                          Text(
-                            _formatDuration(_duration),
-                            style: TextStyle(
-                              fontSize: 10,
-                              color:
-                                  widget.isMe ? AppColors.text : AppColors.text,
-                            ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Text(
+                                _formatDuration(_position),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: widget.isMe
+                                      ? AppColors.white.withOpacity(0.85)
+                                      : AppColors.text.withOpacity(0.7),
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                _formatDuration(_duration),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: widget.isMe
+                                      ? AppColors.white.withOpacity(0.85)
+                                      : AppColors.text.withOpacity(0.7),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+        ),
+      ),
     );
   }
 }

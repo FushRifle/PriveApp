@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:clique/bloc/auth/auth_bloc.dart';
 import 'package:clique/bloc/home/feed_bloc.dart';
@@ -346,6 +347,7 @@ class _CardPostState extends State<CardPost> {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
       builder: (_) {
         return _PostOptionsSheet(
           canEdit: _canEditPost,
@@ -433,56 +435,57 @@ class _CardPostState extends State<CardPost> {
   void _showRepostSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.cardColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
+      backgroundColor: AppColors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
+      isScrollControlled: true,
       builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.repeat_rounded),
-                  title: Text(
-                    'Repost',
-                    style: TextStyle(color: AppColors.text),
+        return _GlassSheetContainer(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.repeat_rounded),
+                    title: Text(
+                      'Repost',
+                      style: TextStyle(color: AppColors.text),
+                    ),
+                    subtitle: Text(
+                      'Share this post instantly',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _performRepost(
+                        postType: widget.post.postType,
+                        isAnonymous: widget.post.isAnonymous,
+                        anonymousCategory: widget.post.anonymousCategory,
+                        pollOptions: widget.post.pollOptions.isNotEmpty
+                            ? widget.post.pollOptions
+                            : null,
+                        pollExpirationHours: widget.post.pollExpirationHours,
+                      );
+                    },
                   ),
-                  subtitle: Text(
-                    'Share this post instantly',
-                    style: TextStyle(color: AppColors.textSecondary),
+                  ListTile(
+                    leading: const Icon(Icons.edit_note_rounded),
+                    title: Text(
+                      'Repost with caption',
+                      style: TextStyle(color: AppColors.text),
+                    ),
+                    subtitle: Text(
+                      'Add your own text before reposting',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _openRepostPage();
+                    },
                   ),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _performRepost(
-                      postType: widget.post.postType,
-                      isAnonymous: widget.post.isAnonymous,
-                      anonymousCategory: widget.post.anonymousCategory,
-                      pollOptions: widget.post.pollOptions.isNotEmpty
-                          ? widget.post.pollOptions
-                          : null,
-                      pollExpirationHours: widget.post.pollExpirationHours,
-                    );
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.edit_note_rounded),
-                  title: Text(
-                    'Repost with caption',
-                    style: TextStyle(color: AppColors.text),
-                  ),
-                  subtitle: Text(
-                    'Add your own text before reposting',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _openRepostPage();
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -617,6 +620,12 @@ class _CardPostState extends State<CardPost> {
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final glassTint = AppColors.card.withOpacity(isDarkMode ? 0.62 : 0.72);
+    final glassBorder = isDarkMode
+        ? Colors.white.withOpacity(0.10)
+        : Colors.white.withOpacity(0.55);
+
     return VisibilityDetector(
       key: ValueKey('post_visibility_${widget.post.id}'),
       onVisibilityChanged: _onVisibilityChanged,
@@ -624,79 +633,155 @@ class _CardPostState extends State<CardPost> {
         behavior: HitTestBehavior.opaque,
         onTap: _openDetail,
         child: Container(
-          margin: EdgeInsets.zero,
+          margin: widget.isDetailView
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.card,
-            border: widget.showOuterDividers
-                ? Border(
-                    top: BorderSide(
-                      color: AppColors.border.withOpacity(0.42),
+            borderRadius:
+                widget.isDetailView ? null : BorderRadius.circular(22),
+            boxShadow: widget.isDetailView
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(isDarkMode ? 0.28 : 0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
-                    bottom: BorderSide(
-                      color: AppColors.border.withOpacity(0.42),
+                  ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(
+              sigmaX: widget.isDetailView ? 0 : 14,
+              sigmaY: widget.isDetailView ? 0 : 14,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: widget.isDetailView ? AppColors.card : glassTint,
+                borderRadius:
+                    widget.isDetailView ? null : BorderRadius.circular(22),
+                border: widget.isDetailView
+                    ? (widget.showOuterDividers
+                        ? Border(
+                            top: BorderSide(
+                              color: AppColors.border.withOpacity(0.42),
+                            ),
+                            bottom: BorderSide(
+                              color: AppColors.border.withOpacity(0.42),
+                            ),
+                          )
+                        : null)
+                    : Border.all(color: glassBorder, width: 0.9),
+                gradient: widget.isDetailView
+                    ? null
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Colors.white.withOpacity(isDarkMode ? 0.05 : 0.16),
+                          Colors.transparent,
+                        ],
+                      ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PostHeader(
+                    post: widget.post,
+                    isOwnProfile: _isOwnPost,
+                    onMoreTap: widget.isDetailView ? null : _showPostOptions,
+                  ),
+                  if (widget.post.isPoll)
+                    PollPostBody(
+                      post: widget.post,
+                      isDetailView: widget.isDetailView,
+                    )
+                  else if (widget.post.isQuestion)
+                    QuestionPostBody(
+                      post: widget.post,
+                      isDetailView: widget.isDetailView,
+                    )
+                  else if (widget.post.isAnonymousPost)
+                    AnonymousPostBody(
+                      post: widget.post,
+                      isDetailView: widget.isDetailView,
+                    )
+                  else if (widget.post.content.trim().isNotEmpty)
+                    PostFooter(
+                      post: widget.post,
+                      isTextOnly: !_hasMedia,
+                      maxLines:
+                          widget.isDetailView ? null : (_hasMedia ? 4 : 5),
                     ),
-                  )
-                : null,
-          ),
-          clipBehavior: Clip.hardEdge,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PostHeader(
-                post: widget.post,
-                isOwnProfile: _isOwnPost,
-                onMoreTap: widget.isDetailView ? null : _showPostOptions,
+                  if (_hasMedia)
+                    PostMedia(
+                      post: widget.post,
+                      isDetailView: widget.isDetailView,
+                      isActive: widget.isDetailView || _isMediaVisible,
+                    ),
+                  PostActions(
+                    isLiked: _isLiked,
+                    likeCount: _likeCount,
+                    commentCount: _commentCount,
+                    shareCount: _shareCount,
+                    viewCount: _viewCount,
+                    repostCount: _repostCount,
+                    isSaved: _isSaved,
+                    isReposted: _isReposted,
+                    onLike: _toggleLike,
+                    onLikeLongPress: _showReactionSheet,
+                    likeActionKey: _likeActionKey,
+                    onComment: _openComments,
+                    onSave: _toggleSave,
+                    onShare: _share,
+                    onRepost: _repost,
+                    selectedReactionIcon: _selectedReactionIcon,
+                    selectedReactionColor: _selectedReactionColor,
+                    selectedReactionLabel: _selectedReactionLabel,
+                    showLikeAction: !widget.post.isPoll,
+                  ),
+                ],
               ),
-              if (widget.post.isPoll)
-                PollPostBody(
-                  post: widget.post,
-                  isDetailView: widget.isDetailView,
-                )
-              else if (widget.post.isQuestion)
-                QuestionPostBody(
-                  post: widget.post,
-                  isDetailView: widget.isDetailView,
-                )
-              else if (widget.post.isAnonymousPost)
-                AnonymousPostBody(
-                  post: widget.post,
-                  isDetailView: widget.isDetailView,
-                )
-              else if (widget.post.content.trim().isNotEmpty)
-                PostFooter(
-                  post: widget.post,
-                  isTextOnly: !_hasMedia,
-                  maxLines: widget.isDetailView ? null : (_hasMedia ? 4 : 5),
-                ),
-              if (_hasMedia)
-                PostMedia(
-                  post: widget.post,
-                  isDetailView: widget.isDetailView,
-                  isActive: widget.isDetailView || _isMediaVisible,
-                ),
-              PostActions(
-                isLiked: _isLiked,
-                likeCount: _likeCount,
-                commentCount: _commentCount,
-                shareCount: _shareCount,
-                viewCount: _viewCount,
-                repostCount: _repostCount,
-                isSaved: _isSaved,
-                isReposted: _isReposted,
-                onLike: _toggleLike,
-                onLikeLongPress: _showReactionSheet,
-                likeActionKey: _likeActionKey,
-                onComment: _openComments,
-                onSave: _toggleSave,
-                onShare: _share,
-                onRepost: _repost,
-                selectedReactionIcon: _selectedReactionIcon,
-                selectedReactionColor: _selectedReactionColor,
-                selectedReactionLabel: _selectedReactionLabel,
-                showLikeAction: !widget.post.isPoll,
-              ),
-            ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Frosted-glass container used by the repost bottom sheet.
+class _GlassSheetContainer extends StatelessWidget {
+  final Widget child;
+  const _GlassSheetContainer({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.cardColor.withOpacity(isDarkMode ? 0.55 : 0.68),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(
+              color: isDarkMode
+                  ? Colors.white.withOpacity(0.10)
+                  : Colors.white.withOpacity(0.65),
+              width: 0.9,
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(isDarkMode ? 0.05 : 0.18),
+                Colors.transparent,
+              ],
+            ),
+          ),
+          child: child,
         ),
       ),
     );
@@ -726,87 +811,109 @@ class _PostOptionsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.cardColor,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(32),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 14),
-              width: 46,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.greyColor.withOpacity(0.24),
-                borderRadius: BorderRadius.circular(2),
-              ),
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.cardColor.withOpacity(isDarkMode ? 0.55 : 0.68),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(32),
             ),
-            if (canEdit)
-              Column(
-                children: [
-                  _PostOptionTile(
-                    icon: Icons.edit_outlined,
-                    title: 'Edit Post',
-                    onTap: onEdit,
+            border: Border.all(
+              color: isDarkMode
+                  ? Colors.white.withOpacity(0.10)
+                  : Colors.white.withOpacity(0.65),
+              width: 0.9,
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(isDarkMode ? 0.05 : 0.18),
+                Colors.transparent,
+              ],
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 14),
+                  width: 46,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.greyColor.withOpacity(0.24),
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.timer_outlined,
-                          size: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Edit expires in ${_formatEditWindow(editWindowRemaining)}',
-                            style: TextStyle(
+                ),
+                if (canEdit)
+                  Column(
+                    children: [
+                      _PostOptionTile(
+                        icon: Icons.edit_outlined,
+                        title: 'Edit Post',
+                        onTap: onEdit,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.timer_outlined,
+                              size: 14,
                               color: AppColors.textSecondary,
-                              fontSize: 12,
                             ),
-                          ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Edit expires in ${_formatEditWindow(editWindowRemaining)}',
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
+                if (canDelete) ...[
+                  _PostOptionTile(
+                    icon: Icons.delete_outline,
+                    title: 'Delete Post',
+                    color: AppColors.redColor,
+                    onTap: onDelete,
+                  ),
+                  Divider(height: 1, color: AppColors.divider),
                 ],
-              ),
-            if (canDelete) ...[
-              _PostOptionTile(
-                icon: Icons.delete_outline,
-                title: 'Delete Post',
-                color: AppColors.redColor,
-                onTap: onDelete,
-              ),
-              Divider(height: 1, color: AppColors.divider),
-            ],
-            _PostOptionTile(
-              icon: Icons.repeat_rounded,
-              title: 'Repost',
-              onTap: onRepost,
+                _PostOptionTile(
+                  icon: Icons.repeat_rounded,
+                  title: 'Repost',
+                  onTap: onRepost,
+                ),
+                _PostOptionTile(
+                  icon: Icons.share_outlined,
+                  title: 'Share',
+                  onTap: onShare,
+                ),
+                Divider(height: 1, color: AppColors.divider),
+                _PostOptionTile(
+                  icon: Icons.flag_outlined,
+                  title: 'Report Post',
+                  color: AppColors.redColor,
+                  onTap: onReport,
+                ),
+                const SizedBox(height: 10),
+              ],
             ),
-            _PostOptionTile(
-              icon: Icons.share_outlined,
-              title: 'Share',
-              onTap: onShare,
-            ),
-            Divider(height: 1, color: AppColors.divider),
-            _PostOptionTile(
-              icon: Icons.flag_outlined,
-              title: 'Report Post',
-              color: AppColors.redColor,
-              onTap: onReport,
-            ),
-            const SizedBox(height: 10),
-          ],
+          ),
         ),
       ),
     );

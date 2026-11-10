@@ -20,9 +20,7 @@ class AuthService {
   final AuthSessionManager _sessionManager = AuthSessionManager.instance;
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(
-      encryptedSharedPreferences: true,
-    ),
+    aOptions: AndroidOptions(),
   );
 
   Future<AuthResult> signInWithGoogle() async {

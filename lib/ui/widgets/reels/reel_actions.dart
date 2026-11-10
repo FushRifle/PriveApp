@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:clique/app/configs/colors.dart';
@@ -37,24 +39,38 @@ class ActionButton extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppColors.black.withOpacity(0.36),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.white.withOpacity(0.14),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.black.withOpacity(0.18),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+            ClipOval(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppColors.black.withOpacity(0.32),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.18),
+                      width: 0.9,
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(0.14),
+                        Colors.transparent,
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.black.withOpacity(0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                ],
+                  child: Icon(icon, color: color, size: 21),
+                ),
               ),
-              child: Icon(icon, color: color, size: 21),
             ),
             if (label.isNotEmpty) ...[
               const SizedBox(height: 5),
@@ -63,7 +79,7 @@ class ActionButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.fade,
                 style: const TextStyle(
-                  color: AppColors.white,
+                  color: Colors.white,
                   fontSize: 11,
                   height: 1,
                   fontWeight: FontWeight.w700,
@@ -98,21 +114,28 @@ class ProfileAvatar extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 8,
+            color: Colors.black.withOpacity(0.24),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: ClipOval(
-        child: imageUrl.isNotEmpty && imageUrl.startsWith('http')
-            ? AppNetworkImage(
-                imageUrl: imageUrl,
-                fit: BoxFit.cover,
-                preset: AppNetworkImagePreset.avatar,
-                errorBuilder: (_) => _buildFallback(),
-                placeholder: (_) => _buildFallback(),
-              )
-            : _buildFallback(),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: Container(
+            color: Colors.white.withOpacity(0.08),
+            child: imageUrl.isNotEmpty && imageUrl.startsWith('http')
+                ? AppNetworkImage(
+                    imageUrl: imageUrl,
+                    fit: BoxFit.cover,
+                    preset: AppNetworkImagePreset.avatar,
+                    errorBuilder: (_) => _buildFallback(),
+                    placeholder: (_) => _buildFallback(),
+                  )
+                : _buildFallback(),
+          ),
+        ),
       ),
     );
   }
@@ -153,14 +176,27 @@ class AudioAvatar extends StatelessWidget {
           color: AppColors.white.withOpacity(0.35),
           width: 2,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.24),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: ClipOval(
-        child: AppNetworkImage(
-          imageUrl: imageUrl,
-          fit: BoxFit.cover,
-          preset: AppNetworkImagePreset.avatar,
-          errorBuilder: (_) => _fallback(),
-          placeholder: (_) => _fallback(),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: Container(
+            color: Colors.white.withOpacity(0.08),
+            child: AppNetworkImage(
+              imageUrl: imageUrl,
+              fit: BoxFit.cover,
+              preset: AppNetworkImagePreset.avatar,
+              errorBuilder: (_) => _fallback(),
+              placeholder: (_) => _fallback(),
+            ),
+          ),
         ),
       ),
     );
@@ -204,29 +240,56 @@ class FollowButton extends StatelessWidget {
         HapticFeedback.lightImpact();
         onTap();
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 6,
-        ),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: isFollowing
-                ? AppColors.white.withOpacity(0.55)
-                : AppColors.redColor,
-          ),
-          borderRadius: BorderRadius.circular(20),
-          color: isFollowing ? AppColors.transparent : AppColors.redColor,
-        ),
-        child: Text(
-          isFollowing ? 'Following' : 'Follow',
-          style: TextStyle(
-            color: isFollowing
-                ? AppColors.white.withOpacity(0.85)
-                : AppColors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: isFollowing
+                    ? AppColors.white.withOpacity(0.55)
+                    : Colors.white.withOpacity(0.3),
+                width: 0.9,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              color: isFollowing
+                  ? Colors.white.withOpacity(0.1)
+                  : AppColors.redColor.withOpacity(0.9),
+              gradient: isFollowing
+                  ? null
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(0.22),
+                        Colors.transparent,
+                      ],
+                    ),
+              boxShadow: isFollowing
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: AppColors.redColor.withOpacity(0.35),
+                        blurRadius: 10,
+                        spreadRadius: -2,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+            ),
+            child: Text(
+              isFollowing ? 'Following' : 'Follow',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ),
       ),
@@ -260,15 +323,15 @@ class SheetMessage extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: AppColors.textHint,
+              color: Colors.white.withOpacity(0.7),
               size: 46,
             ),
             const SizedBox(height: 14),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.text,
+              style: const TextStyle(
+                color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -278,7 +341,7 @@ class SheetMessage extends StatelessWidget {
               subtitle,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: Colors.white.withOpacity(0.75),
                 fontSize: 13,
               ),
             ),
@@ -286,7 +349,13 @@ class SheetMessage extends StatelessWidget {
               const SizedBox(height: 16),
               TextButton(
                 onPressed: onAction,
-                child: Text(actionLabel!),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(
+                  actionLabel!,
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ],
@@ -308,26 +377,36 @@ class MiniStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: AppColors.primary),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withOpacity(0.18),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.18),
+              width: 0.9,
             ),
           ),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: Colors.white),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

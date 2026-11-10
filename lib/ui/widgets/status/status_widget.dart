@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:clique/core/models/status_model.dart';
 import 'package:flutter/material.dart';
 import 'package:clique/app/configs/colors.dart';
@@ -64,6 +66,12 @@ class StatusWidget extends StatelessWidget {
         ? 50.0
         : (MediaQuery.sizeOf(context).width * 0.15).clamp(56.0, 64.0);
 
+    final glassTint = compactSurface.withOpacity(isDark ? 0.6 : 0.72);
+    final glassBorder =
+        isDark ? Colors.white.withOpacity(0.10) : Colors.white.withOpacity(0.6);
+    final badgeBackground =
+        isDark ? Colors.white.withOpacity(0.10) : Colors.white.withOpacity(0.7);
+
     return Material(
       color: AppColors.transparent,
       child: SizedBox(
@@ -79,6 +87,7 @@ class StatusWidget extends StatelessWidget {
                 Stack(
                   alignment: Alignment.center,
                   children: [
+                    // 🧊 Glass ring container
                     Container(
                       width: avatarSize,
                       height: avatarSize,
@@ -91,68 +100,108 @@ class StatusWidget extends StatelessWidget {
                                 width: 1.2,
                               )
                             : null,
+                        boxShadow: hasActiveStories
+                            ? [
+                                BoxShadow(
+                                  color: AppColors.storyRingPurple
+                                      .withOpacity(isDark ? 0.25 : 0.18),
+                                  blurRadius: 10,
+                                  spreadRadius: -2,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ]
+                            : [
+                                BoxShadow(
+                                  color: Colors.black
+                                      .withOpacity(isDark ? 0.24 : 0.06),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(2),
                         child: ClipOval(
-                          child: Container(
-                            color:
-                                compact ? compactSurface : AppColors.cardColor,
-                            child: _buildAvatar(),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                            child: Container(
+                              color: glassTint,
+                              child: _buildAvatar(),
+                            ),
                           ),
                         ),
                       ),
                     ),
+                    // Glass count badge
                     if (!isAddStatus && statusCount > 1)
                       Positioned(
                         bottom: 0,
                         right: 1,
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: compact
-                                  ? compactSurface
-                                  : AppColors.cardColor,
-                              width: 1.6,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              statusCount > 9 ? '9+' : '$statusCount',
-                              style: const TextStyle(
-                                color: AppColors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
+                        child: ClipOval(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                            child: Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: badgeBackground,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: glassBorder,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  statusCount > 9 ? '9+' : '$statusCount',
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white
+                                        : AppColors.black87,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
+                    // Glass add badge
                     if (isAddStatus)
                       Positioned(
                         bottom: 0,
                         right: 1,
-                        child: Container(
-                          width: 21,
-                          height: 21,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: compact
-                                  ? compactSurface
-                                  : AppColors.cardColor,
-                              width: 1.6,
+                        child: ClipOval(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                            child: Container(
+                              width: 21,
+                              height: 21,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withOpacity(
+                                  isDark ? 0.85 : 0.9,
+                                ),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: glassBorder,
+                                  width: 1,
+                                ),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Colors.white.withOpacity(0.25),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.add,
+                                color: AppColors.white,
+                                size: 13,
+                              ),
                             ),
-                          ),
-                          child: const Icon(
-                            Icons.add,
-                            color: AppColors.white,
-                            size: 13,
                           ),
                         ),
                       ),

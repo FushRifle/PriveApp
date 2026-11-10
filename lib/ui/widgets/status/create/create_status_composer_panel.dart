@@ -43,7 +43,7 @@ class CreateStatusComposerPanel extends StatelessWidget {
                         textInputAction: TextInputAction.newline,
                         keyboardType: TextInputType.multiline,
                         style: AppTheme.blackTextStyle.copyWith(
-                          color: AppColors.text,
+                          color: AppColors.white,
                           fontSize: fontSize.clamp(18, 42).toDouble(),
                           height: 1.45,
                           fontWeight: FontWeight.w700,

@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
+
 import 'package:clique/app/configs/colors.dart';
 import 'package:clique/app/configs/theme.dart';
 import 'package:clique/bloc/home/feed_bloc.dart';
@@ -295,26 +297,138 @@ class _CreatePostPageState extends State<CreatePostPage> {
   Future<void> _confirmDraftExit() async {
     final action = await showDialog<String>(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.4),
       builder: (context) {
-        return AlertDialog(
-          backgroundColor: AppColors.card,
-          title: const Text('Save draft?'),
-          content:
-              const Text('Keep this post draft or discard it before leaving.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, 'cancel'),
-              child: const Text('Cancel'),
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.white.withOpacity(0.55),
+                    width: 0.9,
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Save draft?',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Keep this post draft or discard it before leaving.',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.75),
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () => Navigator.pop(context, 'cancel'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () => Navigator.pop(context, 'discard'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.redAccent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text(
+                              'Discard',
+                              style: TextStyle(
+                                color: Colors.redAccent,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                              child: FilledButton(
+                                onPressed: () => Navigator.pop(context, 'keep'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor:
+                                      AppColors.primary.withOpacity(0.92),
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size.fromHeight(44),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  elevation: 0,
+                                ),
+                                child: const Text(
+                                  'Keep draft',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, 'discard'),
-              child: const Text('Discard'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, 'keep'),
-              child: const Text('Keep draft'),
-            ),
-          ],
+          ),
         );
       },
     );
@@ -807,9 +921,18 @@ class _CreatePostPageState extends State<CreatePostPage> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: AppColors.card,
+        content: Text(
+          message,
+          style: const TextStyle(color: Colors.white),
+        ),
+        backgroundColor: isError
+            ? Colors.red.withOpacity(0.9)
+            : AppColors.text.withOpacity(0.9),
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -832,76 +955,124 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.backgroundColor,
-        border: Border(
-          bottom: BorderSide(color: AppColors.border.withOpacity(0.65)),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: 'Close composer',
-              onPressed: isSubmitting ? null : onBack,
-              style: IconButton.styleFrom(
-                backgroundColor: AppColors.card,
-                foregroundColor: AppColors.text,
-                fixedSize: const Size.square(38),
-              ),
-              icon: const Icon(Icons.close_rounded, size: 20),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                'Create post',
-                style: AppTheme.blackTextStyle.copyWith(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
-                ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final headerTint =
+        AppColors.backgroundColor.withOpacity(isDark ? 0.62 : 0.74);
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          decoration: BoxDecoration(
+            color: headerTint,
+            border: Border(
+              bottom: BorderSide(
+                color: isDark
+                    ? Colors.white.withOpacity(0.08)
+                    : Colors.black.withOpacity(0.04),
+                width: 0.8,
               ),
             ),
-            FilledButton(
-              onPressed: canSubmit ? onSubmit : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
-                disabledBackgroundColor: AppColors.border.withOpacity(0.55),
-                disabledForegroundColor: AppColors.textHint,
-                minimumSize: const Size(88, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
-              child: isSubmitting
-                  ? const SizedBox.square(
-                      dimension: 17,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.white,
-                      ),
-                    )
-                  : const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.send_rounded, size: 16),
-                        SizedBox(width: 7),
-                        Text(
-                          'Post',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                Colors.transparent,
+              ],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+            child: Row(
+              children: [
+                ClipOval(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: IconButton(
+                      tooltip: 'Close composer',
+                      onPressed: isSubmitting ? null : onBack,
+                      style: IconButton.styleFrom(
+                        backgroundColor:
+                            Colors.white.withOpacity(isDark ? 0.08 : 0.55),
+                        foregroundColor: AppColors.text,
+                        fixedSize: const Size.square(38),
+                        shape: const CircleBorder(
+                          side: BorderSide(
+                            color: Colors.white24,
+                            width: 0.9,
                           ),
                         ),
-                      ],
+                      ),
+                      icon: const Icon(Icons.close_rounded, size: 20),
                     ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'Create post',
+                    style: AppTheme.blackTextStyle.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: FilledButton(
+                      onPressed: canSubmit ? onSubmit : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: canSubmit
+                            ? AppColors.primary.withOpacity(0.92)
+                            : Colors.white.withOpacity(isDark ? 0.08 : 0.5),
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor:
+                            Colors.white.withOpacity(isDark ? 0.08 : 0.5),
+                        disabledForegroundColor: Colors.white.withOpacity(0.45),
+                        minimumSize: const Size(88, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: isSubmitting
+                          ? const SizedBox.square(
+                              dimension: 17,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.send_rounded,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 7),
+                                Text(
+                                  'Share',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -947,6 +1118,8 @@ class _ComposerSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
@@ -961,206 +1134,253 @@ class _ComposerSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.1)
+                            : Colors.white.withOpacity(0.55),
+                        width: 0.9,
+                      ),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: AppColors.secondary.withOpacity(0.14),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.edit_note_rounded,
-                            color: AppColors.secondary,
-                            size: 19,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'What do you want to share?',
-                            style: AppTheme.blackTextStyle.copyWith(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                        Row(
+                          children: [
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: AppColors.secondary.withOpacity(0.14),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.edit_note_rounded,
+                                color: AppColors.secondary,
+                                size: 19,
+                              ),
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    TokenSuggestionField(
-                      controller: textController,
-                      focusNode: composerFocusNode,
-                      enabled: enabled,
-                      suggestionsBuilder: suggestionsBuilder,
-                      minLines: 6,
-                      maxLines: null,
-                      style: AppTheme.blackTextStyle.copyWith(
-                        fontSize: 15,
-                        height: 1.5,
-                        fontWeight: FontWeight.w400,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: _composerHint(postType),
-                        hintStyle: AppTheme.greyTextStyle.copyWith(
-                          fontSize: 15,
-                          color: AppColors.textSecondary.withOpacity(0.55),
-                        ),
-                        filled: false,
-                        contentPadding: EdgeInsets.zero,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.alternate_email_rounded,
-                          size: 14,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Mention people',
-                          style: AppTheme.greyTextStyle.copyWith(
-                            color: AppColors.primary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Icon(
-                          Icons.tag_rounded,
-                          size: 14,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Add topics',
-                          style: AppTheme.greyTextStyle.copyWith(
-                            color: AppColors.primary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (postType == PostComposerType.poll) ...[
-                      const SizedBox(height: 18),
-                      _PollComposerPanel(
-                        enabled: enabled,
-                        optionControllers: pollOptionControllers,
-                        expirationHours: pollExpirationHours,
-                        onExpirationHoursChanged: onPollExpirationHoursChanged,
-                        onAddOption: onAddPollOption,
-                        onRemoveOption: onRemovePollOption,
-                      ),
-                    ],
-                    if (postType == PostComposerType.question) ...[
-                      const SizedBox(height: 14),
-                      _QuestionPromptPanel(enabled: enabled),
-                    ],
-                    if (mediaItems.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      Divider(color: AppColors.border.withOpacity(0.5)),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 128,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: mediaItems.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 8),
-                          itemBuilder: (context, index) {
-                            final item = mediaItems[index];
-                            return Stack(
-                              children: [
-                                Container(
-                                  width: 112,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.backgroundColor,
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: item.type == MediaType.image
-                                      ? (kIsWeb && item.fileBytes != null
-                                          ? Image.memory(
-                                              item.fileBytes!,
-                                              fit: BoxFit.cover,
-                                            )
-                                          : item.file != null
-                                              ? Image.file(
-                                                  item.file!,
-                                                  fit: BoxFit.cover,
-                                                )
-                                              : const Icon(Icons.image))
-                                      : Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            const Icon(
-                                              Icons.play_circle_fill_rounded,
-                                              color: AppColors.secondary,
-                                              size: 34,
-                                            ),
-                                            const SizedBox(height: 7),
-                                            Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                              ),
-                                              child: Text(
-                                                item.fileName ?? 'Video',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: AppTheme.greyTextStyle
-                                                    .copyWith(fontSize: 9),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'What do you want to share?',
+                                style: AppTheme.blackTextStyle.copyWith(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
                                 ),
-                                Positioned(
-                                  top: 4,
-                                  right: 4,
-                                  child: GestureDetector(
-                                    onTap: () => onRemoveMedia(index),
-                                    child: Container(
-                                      width: 24,
-                                      height: 24,
-                                      decoration: const BoxDecoration(
-                                        color: Colors.black54,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.close,
-                                        size: 16,
-                                        color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        TokenSuggestionField(
+                          controller: textController,
+                          focusNode: composerFocusNode,
+                          enabled: enabled,
+                          suggestionsBuilder: suggestionsBuilder,
+                          minLines: 6,
+                          maxLines: null,
+                          style: AppTheme.blackTextStyle.copyWith(
+                            fontSize: 15,
+                            height: 1.5,
+                            fontWeight: FontWeight.w400,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: _composerHint(postType),
+                            hintStyle: AppTheme.greyTextStyle.copyWith(
+                              fontSize: 15,
+                              color: AppColors.textSecondary.withOpacity(0.55),
+                            ),
+                            filled: false,
+                            contentPadding: EdgeInsets.zero,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.alternate_email_rounded,
+                              size: 14,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Mention people',
+                              style: AppTheme.greyTextStyle.copyWith(
+                                color: AppColors.primary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            const Icon(
+                              Icons.tag_rounded,
+                              size: 14,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Add topics',
+                              style: AppTheme.greyTextStyle.copyWith(
+                                color: AppColors.primary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (postType == PostComposerType.poll) ...[
+                          const SizedBox(height: 18),
+                          _PollComposerPanel(
+                            enabled: enabled,
+                            optionControllers: pollOptionControllers,
+                            expirationHours: pollExpirationHours,
+                            onExpirationHoursChanged:
+                                onPollExpirationHoursChanged,
+                            onAddOption: onAddPollOption,
+                            onRemoveOption: onRemovePollOption,
+                          ),
+                        ],
+                        if (postType == PostComposerType.question) ...[
+                          const SizedBox(height: 14),
+                          _QuestionPromptPanel(enabled: enabled),
+                        ],
+                        if (mediaItems.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Divider(color: AppColors.border.withOpacity(0.5)),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 128,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: mediaItems.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (context, index) {
+                                final item = mediaItems[index];
+                                return Stack(
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: BackdropFilter(
+                                        filter: ImageFilter.blur(
+                                            sigmaX: 8, sigmaY: 8),
+                                        child: Container(
+                                          width: 112,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.backgroundColor
+                                                .withOpacity(
+                                                    isDark ? 0.4 : 0.5),
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            border: Border.all(
+                                              color: isDark
+                                                  ? Colors.white
+                                                      .withOpacity(0.08)
+                                                  : Colors.white
+                                                      .withOpacity(0.55),
+                                              width: 0.9,
+                                            ),
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: item.type == MediaType.image
+                                              ? (kIsWeb &&
+                                                      item.fileBytes != null
+                                                  ? Image.memory(
+                                                      item.fileBytes!,
+                                                      fit: BoxFit.cover,
+                                                    )
+                                                  : item.file != null
+                                                      ? Image.file(
+                                                          item.file!,
+                                                          fit: BoxFit.cover,
+                                                        )
+                                                      : const Icon(Icons.image))
+                                              : Column(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    const Icon(
+                                                      Icons
+                                                          .play_circle_fill_rounded,
+                                                      color:
+                                                          AppColors.secondary,
+                                                      size: 34,
+                                                    ),
+                                                    const SizedBox(height: 7),
+                                                    Padding(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                        horizontal: 8,
+                                                      ),
+                                                      child: Text(
+                                                        item.fileName ??
+                                                            'Video',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: AppTheme
+                                                            .greyTextStyle
+                                                            .copyWith(
+                                                                fontSize: 9),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
+                                    Positioned(
+                                      top: 4,
+                                      right: 4,
+                                      child: GestureDetector(
+                                        onTap: () => onRemoveMedia(index),
+                                        child: Container(
+                                          width: 24,
+                                          height: 24,
+                                          decoration: const BoxDecoration(
+                                            color: Colors.black54,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.close,
+                                            size: 16,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -1186,7 +1406,14 @@ class _ComposerSection extends StatelessWidget {
                     final selected =
                         category.toLowerCase() == anonymousCategory;
                     return FilterChip(
-                      label: Text(category),
+                      label: Text(
+                        category,
+                        style: TextStyle(
+                          color: selected ? AppColors.primary : AppColors.text,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       selected: selected,
                       onSelected: enabled
                           ? (_) => onAnonymousCategoryChanged(
@@ -1195,11 +1422,6 @@ class _ComposerSection extends StatelessWidget {
                           : null,
                       backgroundColor: AppColors.transparent,
                       selectedColor: AppColors.primary.withOpacity(0.14),
-                      labelStyle: TextStyle(
-                        color: selected ? AppColors.primary : AppColors.text,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
                       side: BorderSide(
                         color: selected
                             ? AppColors.primary.withOpacity(0.55)
@@ -1318,47 +1540,61 @@ class _PostFormatOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.transparent,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
       borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary.withOpacity(0.14)
-                : AppColors.transparent,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected
-                  ? AppColors.secondary.withOpacity(0.65)
-                  : AppColors.border.withOpacity(0.55),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: selected ? AppColors.primary : AppColors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: selected ? AppColors.primary : AppColors.text,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                color: selected
+                    ? AppColors.primary.withOpacity(0.14)
+                    : (isDark
+                        ? Colors.white.withOpacity(0.05)
+                        : Colors.white.withOpacity(0.5)),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: selected
+                      ? AppColors.secondary.withOpacity(0.65)
+                      : (isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.white.withOpacity(0.55)),
+                  width: 0.9,
                 ),
               ),
-            ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 16,
+                    color:
+                        selected ? AppColors.primary : AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? AppColors.primary : AppColors.text,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -1383,57 +1619,78 @@ class _ComposerToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.backgroundColor,
-        border: Border(
-          top: BorderSide(color: AppColors.border.withOpacity(0.65)),
-        ),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Add to your post',
-                    style: AppTheme.blackTextStyle.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                _ToolbarAction(
-                  tooltip: 'Add photos',
-                  icon: Icons.image_outlined,
-                  enabled: enabled,
-                  onTap: onPickImage,
-                ),
-                const SizedBox(width: 6),
-                _ToolbarAction(
-                  tooltip: 'Open camera',
-                  icon: Icons.photo_camera_outlined,
-                  enabled: enabled,
-                  onTap: onPickCamera,
-                ),
-                const SizedBox(width: 6),
-                _ToolbarAction(
-                  tooltip: 'Add video',
-                  icon: Icons.video_library_outlined,
-                  enabled: enabled,
-                  onTap: onPickVideo,
-                ),
-                const SizedBox(width: 6),
-                _ToolbarAction(
-                  tooltip: 'Add hashtag',
-                  icon: Icons.tag_rounded,
-                  enabled: enabled,
-                  onTap: onAddHashtag,
-                ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tint = AppColors.backgroundColor.withOpacity(isDark ? 0.62 : 0.74);
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          decoration: BoxDecoration(
+            color: tint,
+            border: Border(
+              top: BorderSide(
+                color: isDark
+                    ? Colors.white.withOpacity(0.08)
+                    : Colors.black.withOpacity(0.04),
+                width: 0.8,
+              ),
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                Colors.transparent,
               ],
+            ),
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Add to your post',
+                        style: AppTheme.blackTextStyle.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    _ToolbarAction(
+                      tooltip: 'Add photos',
+                      icon: Icons.image_outlined,
+                      enabled: enabled,
+                      onTap: onPickImage,
+                    ),
+                    const SizedBox(width: 6),
+                    _ToolbarAction(
+                      tooltip: 'Open camera',
+                      icon: Icons.photo_camera_outlined,
+                      enabled: enabled,
+                      onTap: onPickCamera,
+                    ),
+                    const SizedBox(width: 6),
+                    _ToolbarAction(
+                      tooltip: 'Add video',
+                      icon: Icons.video_library_outlined,
+                      enabled: enabled,
+                      onTap: onPickVideo,
+                    ),
+                    const SizedBox(width: 6),
+                    _ToolbarAction(
+                      tooltip: 'Add hashtag',
+                      icon: Icons.tag_rounded,
+                      enabled: enabled,
+                      onTap: onAddHashtag,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -1457,21 +1714,40 @@ class _ToolbarAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Tooltip(
       message: tooltip,
-      child: IconButton(
-        onPressed: enabled ? onTap : null,
-        style: IconButton.styleFrom(
-          backgroundColor: AppColors.primary.withOpacity(0.14),
-          foregroundColor: AppColors.primary,
-          disabledForegroundColor: AppColors.textHint,
-          disabledBackgroundColor: AppColors.border.withOpacity(0.25),
-          fixedSize: const Size.square(38),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(11),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(11),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: IconButton(
+            onPressed: enabled ? onTap : null,
+            style: IconButton.styleFrom(
+              backgroundColor: enabled
+                  ? AppColors.primary.withOpacity(0.14)
+                  : (isDark
+                      ? Colors.white.withOpacity(0.06)
+                      : Colors.white.withOpacity(0.4)),
+              foregroundColor: AppColors.primary,
+              disabledForegroundColor: Colors.white.withOpacity(0.3),
+              disabledBackgroundColor:
+                  Colors.white.withOpacity(isDark ? 0.06 : 0.4),
+              fixedSize: const Size.square(38),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(11),
+                side: BorderSide(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.08)
+                      : Colors.white.withOpacity(0.5),
+                  width: 0.8,
+                ),
+              ),
+            ),
+            icon: Icon(icon, size: 19),
           ),
         ),
-        icon: Icon(icon, size: 19),
       ),
     );
   }
@@ -1497,118 +1773,153 @@ class _PollComposerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final durations = [12, 24, 48, 72];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border.withOpacity(0.7)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.backgroundColor.withOpacity(isDark ? 0.4 : 0.55),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.white.withOpacity(0.55),
+              width: 0.9,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.poll_outlined,
-                color: AppColors.primary,
-                size: 20,
+              Row(
+                children: [
+                  const Icon(
+                    Icons.poll_outlined,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Poll Options',
+                    style: AppTheme.blackTextStyle.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: enabled ? onAddOption : null,
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text(
+                      'Add option',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.08)
+                            : Colors.white.withOpacity(0.45),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 15,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Expires in $expirationHours hours',
+                          style: AppTheme.blackTextStyle.copyWith(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              ...optionControllers.asMap().entries.map(
+                (entry) {
+                  final index = entry.key;
+                  final controller = entry.value;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _PollOptionField(
+                      controller: controller,
+                      enabled: enabled,
+                      index: index + 1,
+                      canRemove: optionControllers.length > 2,
+                      onRemove: () => onRemoveOption(index),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 4),
               Text(
-                'Poll Options',
+                'Expiration',
                 style: AppTheme.blackTextStyle.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: enabled ? onAddOption : null,
-                icon: const Icon(Icons.add),
-                label: const Text('Add option'),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: durations.map((hours) {
+                  final selected = hours == expirationHours;
+                  return ChoiceChip(
+                    label: Text(
+                      '${hours}h',
+                      style: TextStyle(
+                        color: selected ? AppColors.primary : Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    selected: selected,
+                    onSelected:
+                        enabled ? (_) => onExpirationHoursChanged(hours) : null,
+                    selectedColor: AppColors.primary.withOpacity(0.16),
+                    backgroundColor:
+                        Colors.white.withOpacity(isDark ? 0.06 : 0.4),
+                    side: BorderSide(
+                      color: selected
+                          ? AppColors.primary.withOpacity(0.26)
+                          : Colors.white.withOpacity(0.4),
+                      width: 0.9,
+                    ),
+                  );
+                }).toList(),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.schedule_rounded,
-                  size: 15,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Expires in $expirationHours hours',
-                  style: AppTheme.blackTextStyle.copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          ...optionControllers.asMap().entries.map(
-            (entry) {
-              final index = entry.key;
-              final controller = entry.value;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _PollOptionField(
-                  controller: controller,
-                  enabled: enabled,
-                  index: index + 1,
-                  canRemove: optionControllers.length > 2,
-                  onRemove: () => onRemoveOption(index),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Expiration',
-            style: AppTheme.blackTextStyle.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: durations.map((hours) {
-              final selected = hours == expirationHours;
-              return ChoiceChip(
-                label: Text('${hours}h'),
-                selected: selected,
-                onSelected:
-                    enabled ? (_) => onExpirationHoursChanged(hours) : null,
-                selectedColor: AppColors.primary.withOpacity(0.16),
-                backgroundColor: AppColors.backgroundColor,
-                labelStyle: TextStyle(
-                  color: selected ? AppColors.primary : AppColors.text,
-                  fontWeight: FontWeight.w700,
-                ),
-                side: BorderSide(
-                  color: selected
-                      ? AppColors.primary.withOpacity(0.26)
-                      : AppColors.cardBorderColor,
-                ),
-              );
-            }).toList(),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1631,6 +1942,8 @@ class _PollOptionField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Row(
       children: [
         Container(
@@ -1663,20 +1976,30 @@ class _PollOptionField extends StatelessWidget {
               hintText: 'Option $index',
               hintStyle: AppTheme.greyTextStyle.copyWith(
                 fontSize: 14,
+                color: Colors.white.withOpacity(0.35),
               ),
               filled: true,
-              fillColor: AppColors.backgroundColor,
+              fillColor: Colors.white.withOpacity(isDark ? 0.06 : 0.4),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.cardBorderColor),
+                borderSide: BorderSide(
+                  color: Colors.white.withOpacity(0.4),
+                  width: 0.9,
+                ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.cardBorderColor),
+                borderSide: BorderSide(
+                  color: Colors.white.withOpacity(0.4),
+                  width: 0.9,
+                ),
               ),
-              focusedBorder: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(14)),
-                borderSide: BorderSide(color: AppColors.primary),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                  color: AppColors.primary.withOpacity(0.6),
+                  width: 0.9,
+                ),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -1689,7 +2012,10 @@ class _PollOptionField extends StatelessWidget {
           const SizedBox(width: 8),
           IconButton(
             onPressed: enabled ? onRemove : null,
-            icon: const Icon(Icons.close_rounded),
+            icon: Icon(
+              Icons.close_rounded,
+              color: isDark ? Colors.white : Colors.white.withOpacity(0.9),
+            ),
           ),
         ],
       ],
@@ -1704,42 +2030,53 @@ class _QuestionPromptPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.secondary.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.secondary.withOpacity(0.22)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.secondary.withOpacity(0.14),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.question_mark_rounded,
-              color: AppColors.secondary,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.secondary.withOpacity(isDark ? 0.12 : 0.14),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 0.9,
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              enabled
-                  ? 'Questions invite replies. Keep yours clear and specific.'
-                  : 'Question publishing is temporarily unavailable.',
-              style: AppTheme.greyTextStyle.copyWith(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-                height: 1.4,
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.secondary.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.question_mark_rounded,
+                  color: AppColors.secondary,
+                ),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  enabled
+                      ? 'Questions invite replies. Keep yours clear and specific.'
+                      : 'Question publishing is temporarily unavailable.',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.85),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1753,43 +2090,70 @@ class _UploadOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final percentage = (progress * 100).clamp(0, 100).toInt();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Positioned.fill(
       child: Container(
-        color: AppColors.black.withOpacity(0.45),
+        color: Colors.black.withOpacity(0.45),
         child: Center(
-          child: Container(
-            width: 280,
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: AppColors.cardColor,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.cardBorderColor),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Publishing post',
-                  style: AppTheme.blackTextStyle.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                width: 280,
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: AppColors.cardColor.withOpacity(isDark ? 0.55 : 0.72),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.white.withOpacity(0.55),
+                    width: 0.9,
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
-                const SizedBox(height: 18),
-                LinearProgressIndicator(
-                  value: progress <= 0 ? null : progress,
-                  color: AppColors.primary,
-                  backgroundColor: AppColors.dynamicBorder,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Publishing post',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: LinearProgressIndicator(
+                        value: progress <= 0 ? null : progress,
+                        color: AppColors.primary,
+                        backgroundColor:
+                            Colors.white.withOpacity(isDark ? 0.1 : 0.3),
+                        minHeight: 6,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      progress <= 0 ? 'Preparing...' : '$percentage%',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.75),
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  progress <= 0 ? 'Preparing...' : '$percentage%',
-                  style: AppTheme.greyTextStyle.copyWith(fontSize: 13),
-                ),
-              ],
+              ),
             ),
           ),
         ),

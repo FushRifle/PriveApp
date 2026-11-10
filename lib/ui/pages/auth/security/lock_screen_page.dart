@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -58,10 +59,11 @@ class _LockScreenPageState extends State<LockScreenPage> {
 
   Future<void> _checkBiometricSupport() async {
     try {
-      final isAvailable = await _localAuth.canCheckBiometrics;
+      // Use enrolled biometrics as the criterion; more reliable than canCheckBiometrics alone
+      final enrolled = await _localAuth.getAvailableBiometrics();
       final isDeviceSupported = await _localAuth.isDeviceSupported();
       setState(() {
-        _isBiometricAvailable = isAvailable && isDeviceSupported;
+        _isBiometricAvailable = isDeviceSupported && enrolled.isNotEmpty;
       });
     } catch (e) {
       debugPrint('Biometric check error: $e');
@@ -119,8 +121,9 @@ class _LockScreenPageState extends State<LockScreenPage> {
 
     try {
       final isAuthenticated = await _localAuth.authenticate(
-        localizedReason: 'Authenticate to unlock Clique',
+        localizedReason: 'Authenticate to enable biometric lock',
         biometricOnly: true,
+        persistAcrossBackgrounding: true, // Replaces the old stickyAuth
       );
       if (isAuthenticated && mounted) {
         Navigator.pop(context, true);
@@ -179,6 +182,7 @@ class _LockScreenPageState extends State<LockScreenPage> {
       final isAuthenticated = await _localAuth.authenticate(
         localizedReason: 'Authenticate to enable biometric lock',
         biometricOnly: true,
+        persistAcrossBackgrounding: true, // Replaces the old stickyAuth
       );
 
       if (isAuthenticated) {
@@ -338,24 +342,58 @@ class _LockScreenPageState extends State<LockScreenPage> {
   Future<void> _showTimeoutPicker() async {
     final selected = await showModalBottomSheet<int>(
       context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ListTile(
-              title: Text('Require unlock'),
-              subtitle: Text('Choose how long the app can stay inactive'),
-            ),
-            for (final seconds in const [0, 15, 60, 300, 900])
-              RadioListTile<int>(
-                value: seconds,
-                groupValue: _timeoutSeconds,
-                title: Text(_timeoutLabel(seconds)),
-                onChanged: (value) => Navigator.pop(context, value),
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        final palette = AuthPalette.of(context);
+        final isDarkMode = palette.isDark;
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: palette.surface.withOpacity(isDarkMode ? 0.6 : 0.75),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border.all(
+                  color: isDarkMode
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.white.withOpacity(0.6),
+                  width: 0.9,
+                ),
               ),
-          ],
-        ),
-      ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.only(top: 12, bottom: 8),
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: palette.muted.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const ListTile(
+                      title: Text('Require unlock'),
+                      subtitle:
+                          Text('Choose how long the app can stay inactive'),
+                    ),
+                    for (final seconds in const [0, 15, 60, 300, 900])
+                      RadioListTile<int>(
+                        value: seconds,
+                        groupValue: _timeoutSeconds,
+                        title: Text(_timeoutLabel(seconds)),
+                        onChanged: (value) => Navigator.pop(context, value),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
     if (selected != null) await _changeTimeout(selected);
   }
@@ -364,7 +402,7 @@ class _LockScreenPageState extends State<LockScreenPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.card,
+      backgroundColor: Colors.transparent,
       builder: (context) => SuccessSheet(message: message),
     );
   }
@@ -417,27 +455,36 @@ class _LockScreenPageState extends State<LockScreenPage> {
   Widget build(BuildContext context) {
     final palette = AuthPalette.of(context);
     final badge = _userBadgeLabel(_resolvedUserId);
+    final isDarkMode = palette.isDark;
 
     return Scaffold(
       backgroundColor: palette.background,
       appBar: AppBar(
-        backgroundColor: palette.background,
+        backgroundColor: palette.background.withOpacity(0.85),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         toolbarHeight: 68,
         leadingWidth: 58,
         leading: Padding(
           padding: const EdgeInsets.only(left: 12, top: 15, bottom: 15),
-          child: Material(
-            color: AppColors.secondary,
+          child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => Navigator.maybePop(context),
-              child: const Icon(
-                Icons.arrow_back_rounded,
-                color: AppColors.white,
-                size: 20,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Material(
+                color: isDarkMode
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.white.withOpacity(0.55),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => Navigator.maybePop(context),
+                  child: Icon(
+                    Icons.chevron_left_rounded,
+                    color: palette.text,
+                    size: 23,
+                  ),
+                ),
               ),
             ),
           ),
@@ -481,24 +528,19 @@ class _LockScreenPageState extends State<LockScreenPage> {
               margin: const EdgeInsets.only(bottom: 22),
               child: Column(
                 children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: palette.secondary.withOpacity(
-                            palette.isDark ? 0.18 : 0.11,
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Icon(
-                          Icons.security_rounded,
-                          color: palette.secondary,
-                          size: 40,
-                        ),
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: palette.secondary.withOpacity(
+                        palette.isDark ? 0.18 : 0.11,
                       ),
-                    ],
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Icon(
+                      Icons.security_rounded,
+                      color: palette.secondary,
+                      size: 40,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -526,140 +568,114 @@ class _LockScreenPageState extends State<LockScreenPage> {
 
             // Biometric Section
             if (_isBiometricAvailable)
-              Container(
+              _GlassCard(
                 margin: const EdgeInsets.only(bottom: 20),
-                decoration: BoxDecoration(
-                  color: palette.surface,
+                child: InkWell(
+                  onTap: _isVerifying
+                      ? null
+                      : () {
+                          if (!_isBiometricEnabled) {
+                            _enableBiometric();
+                          }
+                        },
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: palette.border.withOpacity(0.7)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.shadow,
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: _isVerifying
-                        ? null
-                        : () {
-                            if (!_isBiometricEnabled) {
-                              _enableBiometric();
-                            }
-                          },
-                    borderRadius: BorderRadius.circular(20),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: palette.primary.withOpacity(
-                                    palette.isDark ? 0.16 : 0.1,
-                                  ),
-                                  borderRadius: BorderRadius.circular(14),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: palette.primary.withOpacity(
+                                  palette.isDark ? 0.16 : 0.1,
                                 ),
-                                child: Icon(
-                                  Icons.fingerprint,
-                                  color: palette.primary,
-                                  size: 25,
-                                ),
+                                borderRadius: BorderRadius.circular(14),
                               ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Biometric Lock',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Use fingerprint or face recognition',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: palette.muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Switch(
-                                value: _isBiometricEnabled,
-                                onChanged: _isVerifying
-                                    ? null
-                                    : (value) {
-                                        if (value) {
-                                          _enableBiometric();
-                                        } else {
-                                          _disableBiometric();
-                                        }
-                                      },
-                                activeColor: AppColors.primary,
-                                activeTrackColor:
-                                    AppColors.primary.withOpacity(0.3),
-                              ),
-                            ],
-                          ),
-                          if (_error != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 16),
-                              child: Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: AppColors.red.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.error_outline,
-                                        color: AppColors.red, size: 18),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        _error!,
-                                        style: const TextStyle(
-                                          color: AppColors.red,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              child: Icon(
+                                Icons.fingerprint,
+                                color: palette.primary,
+                                size: 25,
                               ),
                             ),
-                        ],
-                      ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Biometric Lock',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: palette.text,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Use fingerprint or face recognition',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: palette.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: _isBiometricEnabled,
+                              onChanged: _isVerifying
+                                  ? null
+                                  : (value) {
+                                      if (value) {
+                                        _enableBiometric();
+                                      } else {
+                                        _disableBiometric();
+                                      }
+                                    },
+                              activeColor: AppColors.primary,
+                              activeTrackColor:
+                                  AppColors.primary.withOpacity(0.3),
+                            ),
+                          ],
+                        ),
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppColors.red.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.error_outline,
+                                      color: AppColors.red, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _error!,
+                                      style: const TextStyle(
+                                        color: AppColors.red,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
               ),
 
             // PIN Section
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: palette.border.withOpacity(0.7)),
-                boxShadow: [
-                  BoxShadow(
-                    color: palette.shadow,
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
+            _GlassCard(
+              margin: const EdgeInsets.only(bottom: 28),
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(
@@ -682,17 +698,13 @@ class _LockScreenPageState extends State<LockScreenPage> {
                         ),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'PIN Lock',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            'PIN Lock',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: palette.text,
+                            ),
                           ),
                         ),
                         Switch(
@@ -735,65 +747,59 @@ class _LockScreenPageState extends State<LockScreenPage> {
             ),
 
             if (_isBiometricEnabled || _isPinEnabled)
-              Container(
+              _GlassCard(
                 margin: const EdgeInsets.only(bottom: 20),
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: palette.border.withOpacity(0.7)),
-                ),
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 8,
                   ),
-                  leading: const Icon(Icons.timer_outlined),
-                  title: const Text('Inactivity lock'),
-                  subtitle: Text(_timeoutLabel(_timeoutSeconds)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  leading: Icon(Icons.timer_outlined, color: palette.text),
+                  title: Text('Inactivity lock',
+                      style: TextStyle(color: palette.text)),
+                  subtitle: Text(
+                    _timeoutLabel(_timeoutSeconds),
+                    style: TextStyle(color: palette.muted),
+                  ),
+                  trailing:
+                      Icon(Icons.chevron_right_rounded, color: palette.muted),
                   onTap: _showTimeoutPicker,
                 ),
               ),
 
             // Info Card
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: palette.border.withOpacity(0.7),
-                  width: 1,
+            _GlassCard(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: palette.secondary.withOpacity(
+                          palette.isDark ? 0.16 : 0.1,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.info_outline,
+                        color: palette.secondary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        'App lock protects a fresh app start. Inactivity options only count time after Clique is sent to the background.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.4,
+                          color: palette.muted,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: palette.secondary.withOpacity(
-                        palette.isDark ? 0.16 : 0.1,
-                      ),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.info_outline,
-                      color: palette.secondary,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      'App lock protects a fresh app start. Inactivity options only count time after Clique is sent to the background.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.4,
-                        color: palette.muted,
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ),
           ],
@@ -803,7 +809,62 @@ class _LockScreenPageState extends State<LockScreenPage> {
   }
 }
 
-// Success Sheet
+/// Reusable glass card container.
+class _GlassCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? margin;
+
+  const _GlassCard({required this.child, this.margin});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AuthPalette.of(context);
+    final isDarkMode = palette.isDark;
+
+    return Container(
+      margin: margin,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: palette.surface.withOpacity(isDarkMode ? 0.55 : 0.72),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isDarkMode
+                    ? Colors.white.withOpacity(0.08)
+                    : Colors.white.withOpacity(0.55),
+                width: 0.9,
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(isDarkMode ? 0.04 : 0.14),
+                  Colors.transparent,
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(isDarkMode ? 0.24 : 0.05),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Success Sheet (glass treatment)
 class SuccessSheet extends StatelessWidget {
   final String message;
 
@@ -823,100 +884,103 @@ class SuccessSheet extends StatelessWidget {
       }
     });
 
-    return Container(
-      height: 400,
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Animated success icon
-          TweenAnimationBuilder(
-            tween: Tween<double>(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 500),
-            builder: (context, double value, child) {
-              return Transform.scale(
-                scale: value,
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppColors.green,
-                        AppColors.green.withOpacity(0.7),
-                      ],
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          height: 400,
+          decoration: BoxDecoration(
+            color: palette.surface.withOpacity(isDarkMode ? 0.6 : 0.75),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            border: Border.all(
+              color: isDarkMode
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.white.withOpacity(0.6),
+              width: 0.9,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TweenAnimationBuilder(
+                tween: Tween<double>(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 500),
+                builder: (context, double value, child) {
+                  return Transform.scale(
+                    scale: value,
+                    child: Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColors.green,
+                            AppColors.green.withOpacity(0.7),
+                          ],
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        color: Colors.white,
+                        size: 48,
+                      ),
                     ),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.check_rounded,
-                    color: Colors.white,
-                    size: 48,
-                  ),
+                  );
+                },
+              ),
+              const SizedBox(height: 32),
+              Text(
+                'Success!',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: isDarkMode ? Colors.white : Colors.black,
                 ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 32),
-
-          // Success text
-          Text(
-            'Success!',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: isDarkMode ? Colors.white : Colors.black,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          Text(
-            message,
-            style: TextStyle(
-              fontSize: 16,
-              color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
-            ),
-            textAlign: TextAlign.center,
-          ),
-
-          const SizedBox(height: 48),
-
-          // Done button
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                message,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
                 ),
-                child: const Text(
-                  'Done',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 48),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: const Text(
+                      'Done',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-// Modern PIN Setup Sheet with Numpad and Progress Steps
+// Modern PIN Setup Sheet (glass treatment)
 class ModernPinSetupSheet extends StatefulWidget {
   const ModernPinSetupSheet({super.key});
 
@@ -933,23 +997,13 @@ class _ModernPinSetupSheetState extends State<ModernPinSetupSheet> {
   void _addDigit(String digit) {
     if (_isSettingPin) {
       if (_pin.length < 4) {
-        setState(() {
-          _pin += digit;
-        });
-
-        if (_pin.length == 4) {
-          _moveToConfirm();
-        }
+        setState(() => _pin += digit);
+        if (_pin.length == 4) _moveToConfirm();
       }
     } else {
       if (_confirmPin.length < 4) {
-        setState(() {
-          _confirmPin += digit;
-        });
-
-        if (_confirmPin.length == 4) {
-          _verifyAndClose();
-        }
+        setState(() => _confirmPin += digit);
+        if (_confirmPin.length == 4) _verifyAndClose();
       }
     }
   }
@@ -957,9 +1011,7 @@ class _ModernPinSetupSheetState extends State<ModernPinSetupSheet> {
   void _removeLastDigit() {
     setState(() {
       if (_isSettingPin) {
-        if (_pin.isNotEmpty) {
-          _pin = _pin.substring(0, _pin.length - 1);
-        }
+        if (_pin.isNotEmpty) _pin = _pin.substring(0, _pin.length - 1);
       } else {
         if (_confirmPin.isNotEmpty) {
           _confirmPin = _confirmPin.substring(0, _confirmPin.length - 1);
@@ -969,18 +1021,14 @@ class _ModernPinSetupSheetState extends State<ModernPinSetupSheet> {
   }
 
   void _moveToConfirm() {
-    setState(() {
-      _isSettingPin = false;
-    });
+    setState(() => _isSettingPin = false);
   }
 
   void _verifyAndClose() async {
     if (_pin == _confirmPin) {
       setState(() => _isLoading = true);
       await Future.delayed(const Duration(milliseconds: 500));
-      if (mounted) {
-        Navigator.pop(context, _pin);
-      }
+      if (mounted) Navigator.pop(context, _pin);
     } else {
       _showMismatchError();
     }
@@ -1012,9 +1060,7 @@ class _ModernPinSetupSheetState extends State<ModernPinSetupSheet> {
           height: 16,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: index < pin.length
-                ? AppColors.primary
-                : Colors.grey.withOpacity(0.3),
+            color: index < pin.length ? AppColors.secondary : Colors.grey,
           ),
         );
       }),
@@ -1026,132 +1072,134 @@ class _ModernPinSetupSheetState extends State<ModernPinSetupSheet> {
     final palette = AuthPalette.of(context);
     final isDarkMode = palette.isDark;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      ),
-      child: Column(
-        children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.grey.withOpacity(0.3),
-              borderRadius: BorderRadius.circular(2),
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.9,
+          decoration: BoxDecoration(
+            color: palette.surface.withOpacity(isDarkMode ? 0.6 : 0.75),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            border: Border.all(
+              color: isDarkMode
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.white.withOpacity(0.6),
+              width: 0.9,
             ),
           ),
-
-          const SizedBox(height: 32),
-
-          // Title and progress indicator
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              children: [
-                Text(
-                  _isSettingPin ? 'Create PIN' : 'Confirm PIN',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: isDarkMode ? Colors.white : Colors.black,
-                  ),
+          child: Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  _isSettingPin
-                      ? 'Enter a 4-digit PIN to secure your app'
-                      : 'Re-enter your PIN to confirm',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
-                  ),
-                ),
-                const SizedBox(height: 32),
-
-                // Step indicator
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
                   children: [
-                    _buildStep(1, !_isSettingPin),
-                    Container(
-                      width: 40,
-                      height: 1,
-                      color: _isSettingPin
-                          ? Colors.grey.withOpacity(0.3)
-                          : AppColors.primary.withOpacity(0.5),
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    _buildStep(2, _isSettingPin),
-                  ],
-                ),
-
-                const SizedBox(height: 48),
-
-                // PIN dots
-                _buildPinDots(_isSettingPin ? _pin : _confirmPin, 4),
-
-                const SizedBox(height: 48),
-              ],
-            ),
-          ),
-
-          // Numpad
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: GridView.count(
-                      crossAxisCount: 3,
-                      childAspectRatio: 1.2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: [
-                        for (int i = 1; i <= 9; i++)
-                          _buildNumpadButton(
-                              i.toString(), () => _addDigit(i.toString())),
-                        _buildNumpadButton('delete', _removeLastDigit),
-                        _buildNumpadButton('0', () => _addDigit('0')),
-                        _buildNumpadButton(
-                          'check',
-                          () {
-                            if ((_isSettingPin && _pin.length == 4) ||
-                                (!_isSettingPin && _confirmPin.length == 4)) {
-                              if (_isSettingPin) {
-                                _moveToConfirm();
-                              } else {
-                                _verifyAndClose();
-                              }
-                            }
-                          },
-                          isEnabled: (_isSettingPin && _pin.length == 4) ||
-                              (!_isSettingPin && _confirmPin.length == 4),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Cancel button
-                  TextButton(
-                    onPressed: _isLoading ? null : () => Navigator.pop(context),
-                    child: Text(
-                      'Cancel',
+                    Text(
+                      _isSettingPin ? 'Create PIN' : 'Confirm PIN',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: isDarkMode ? Colors.white : Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _isSettingPin
+                          ? 'Enter a 4-digit PIN to secure your app'
+                          : 'Re-enter your PIN to confirm',
+                      style: TextStyle(
+                        fontSize: 14,
                         color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 32),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _buildStep(1, !_isSettingPin),
+                        Container(
+                          width: 40,
+                          height: 1,
+                          color: _isSettingPin
+                              ? Colors.grey
+                              : AppColors.primary.withOpacity(0.5),
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        _buildStep(2, _isSettingPin),
+                      ],
+                    ),
+                    const SizedBox(height: 48),
+                    _buildPinDots(_isSettingPin ? _pin : _confirmPin, 4),
+                    const SizedBox(height: 48),
+                  ],
+                ),
               ),
-            ),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: GridView.count(
+                          crossAxisCount: 3,
+                          childAspectRatio: 1.2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            for (int i = 1; i <= 9; i++)
+                              _buildNumpadButton(
+                                  i.toString(), () => _addDigit(i.toString())),
+                            _buildNumpadButton('delete', _removeLastDigit),
+                            _buildNumpadButton('0', () => _addDigit('0')),
+                            _buildNumpadButton(
+                              'check',
+                              () {
+                                if ((_isSettingPin && _pin.length == 4) ||
+                                    (!_isSettingPin &&
+                                        _confirmPin.length == 4)) {
+                                  if (_isSettingPin) {
+                                    _moveToConfirm();
+                                  } else {
+                                    _verifyAndClose();
+                                  }
+                                }
+                              },
+                              isEnabled: (_isSettingPin && _pin.length == 4) ||
+                                  (!_isSettingPin && _confirmPin.length == 4),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed:
+                            _isLoading ? null : () => Navigator.pop(context),
+                        child: Text(
+                          'Cancel',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: isDarkMode
+                                ? Colors.grey[400]
+                                : Colors.grey[600],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1228,7 +1276,7 @@ class _ModernPinSetupSheetState extends State<ModernPinSetupSheet> {
   }
 }
 
-// Modern PIN Verify Sheet
+// Modern PIN Verify Sheet (glass treatment)
 class ModernPinVerifySheet extends StatefulWidget {
   final String savedPin;
 
@@ -1252,10 +1300,7 @@ class _ModernPinVerifySheetState extends State<ModernPinVerifySheet> {
         _pin += digit;
         _error = null;
       });
-
-      if (_pin.length == 4) {
-        _verifyPin();
-      }
+      if (_pin.length == 4) _verifyPin();
     }
   }
 
@@ -1272,9 +1317,7 @@ class _ModernPinVerifySheetState extends State<ModernPinVerifySheet> {
     if (_pin == widget.savedPin) {
       setState(() => _isLoading = true);
       await Future.delayed(const Duration(milliseconds: 500));
-      if (mounted) {
-        Navigator.pop(context, true);
-      }
+      if (mounted) Navigator.pop(context, true);
     } else {
       setState(() {
         _error = 'Incorrect PIN. Please try again.';
@@ -1307,117 +1350,120 @@ class _ModernPinVerifySheetState extends State<ModernPinVerifySheet> {
     final palette = AuthPalette.of(context);
     final isDarkMode = palette.isDark;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.70,
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      ),
-      child: Column(
-        children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.grey.withOpacity(0.3),
-              borderRadius: BorderRadius.circular(2),
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.70,
+          decoration: BoxDecoration(
+            color: palette.surface.withOpacity(isDarkMode ? 0.6 : 0.75),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            border: Border.all(
+              color: isDarkMode
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.white.withOpacity(0.6),
+              width: 0.9,
             ),
           ),
-
-          const SizedBox(height: 32),
-
-          // Title
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              children: [
-                const Text(
-                  'Enter PIN',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+          child: Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Enter your 4-digit PIN to continue',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
-                  ),
-                ),
-                const SizedBox(height: 48),
-
-                // PIN dots
-                _buildPinDots(_pin, 4),
-
-                const SizedBox(height: 16),
-
-                // Error message
-                if (_error != null)
-                  Container(
-                    margin: const EdgeInsets.only(top: 16),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      _error!,
-                      style: const TextStyle(
-                        color: Colors.red,
-                        fontSize: 13,
+              ),
+              const SizedBox(height: 32),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  children: [
+                    Text(
+                      'Enter PIN',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: isDarkMode ? Colors.white : Colors.black,
                       ),
                     ),
-                  ),
-
-                const SizedBox(height: 48),
-              ],
-            ),
-          ),
-
-          // Numpad
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: GridView.count(
-                      crossAxisCount: 3,
-                      childAspectRatio: 1.2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: [
-                        for (int i = 1; i <= 9; i++)
-                          _buildNumpadButton(
-                              i.toString(), () => _addDigit(i.toString())),
-                        _buildNumpadButton('delete', _removeLastDigit),
-                        _buildNumpadButton('0', () => _addDigit('0')),
-                        _buildNumpadButton('check', () {}, isEnabled: false),
-                      ],
-                    ),
-                  ),
-
-                  // Cancel button
-                  TextButton(
-                    onPressed: _isLoading ? null : () => Navigator.pop(context),
-                    child: Text(
-                      'Cancel',
+                    const SizedBox(height: 8),
+                    Text(
+                      'Enter your 4-digit PIN to continue',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 14,
                         color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 48),
+                    _buildPinDots(_pin, 4),
+                    const SizedBox(height: 16),
+                    if (_error != null)
+                      Container(
+                        margin: const EdgeInsets.only(top: 16),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(
+                            color: Colors.red,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 48),
+                  ],
+                ),
               ),
-            ),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: GridView.count(
+                          crossAxisCount: 3,
+                          childAspectRatio: 1.2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            for (int i = 1; i <= 9; i++)
+                              _buildNumpadButton(
+                                  i.toString(), () => _addDigit(i.toString())),
+                            _buildNumpadButton('delete', _removeLastDigit),
+                            _buildNumpadButton('0', () => _addDigit('0')),
+                            _buildNumpadButton('check', () {},
+                                isEnabled: false),
+                          ],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed:
+                            _isLoading ? null : () => Navigator.pop(context),
+                        child: Text(
+                          'Cancel',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: isDarkMode
+                                ? Colors.grey[400]
+                                : Colors.grey[600],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

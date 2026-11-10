@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
+
 import 'package:clique/bloc/auth/auth_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -544,13 +546,11 @@ class _ChatPageState extends State<ChatPage>
                           Positioned(
                             right: 16,
                             bottom: 16,
-                            child: FloatingActionButton.small(
+                            child: _GlassScrollToBottom(
+                              chatColor: _getChatColor(),
+                              onPressed: _scrollToBottom,
                               heroTag:
                                   'chat_scroll_bottom_${widget.conversationId}',
-                              backgroundColor: _getChatColor(),
-                              foregroundColor: AppColors.white,
-                              onPressed: _scrollToBottom,
-                              child: const Icon(Icons.keyboard_arrow_down),
                             ),
                           ),
                       ],
@@ -606,34 +606,47 @@ class _ChatPageState extends State<ChatPage>
   }
 
   Widget _buildSyncIndicator() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
       child: Align(
         alignment: Alignment.center,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.card.withOpacity(0.92),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: AppColors.border.withOpacity(0.7)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.8,
-                  color: _getChatColor(),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.white.withOpacity(0.55),
+                  width: 0.9,
                 ),
               ),
-              const SizedBox(width: 7),
-              Text(
-                'Syncing...',
-                style: AppTheme.greyTextStyle.copyWith(fontSize: 11),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.8,
+                      color: _getChatColor(),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    'Syncing...',
+                    style: AppTheme.greyTextStyle.copyWith(fontSize: 11),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -641,33 +654,61 @@ class _ChatPageState extends State<ChatPage>
   }
 
   Widget _buildUploadProgress() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return BlocBuilder<CloudinaryCubit, CloudinaryState>(
       builder: (context, state) {
         if (state.status != UploadStatus.uploading) {
           return const SizedBox.shrink();
         }
 
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Text('Uploading...',
-                      style: const TextStyle(fontSize: 12))),
-              Text('${(state.progress * 100).toInt()}%',
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.bold)),
-            ],
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.white.withOpacity(0.55),
+                    width: 0.9,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: _getChatColor(),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Uploading...',
+                        style: AppTheme.greyTextStyle.copyWith(fontSize: 12),
+                      ),
+                    ),
+                    Text(
+                      '${(state.progress * 100).toInt()}%',
+                      style: AppTheme.greyTextStyle.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       },
@@ -679,12 +720,12 @@ class _ChatPageState extends State<ChatPage>
     final foregroundColor = isDark ? AppColors.darkText : AppColors.lightText;
 
     return AppBar(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : AppColors.lightBackground,
-      surfaceTintColor: AppColors.transparent,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       leading: IconButton(
-        icon: Icon(Icons.arrow_back_rounded, color: foregroundColor, size: 22),
+        icon:
+            Icon(Icons.chevron_left_rounded, color: foregroundColor, size: 25),
         onPressed: () => Navigator.pop(context),
       ),
       titleSpacing: 2,
@@ -796,18 +837,60 @@ class _ChatPageState extends State<ChatPage>
           ),
         ],
       ],
+      flexibleSpace: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.background.withOpacity(isDark ? 0.62 : 0.74),
+              border: Border(
+                bottom: BorderSide(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.08)
+                      : Colors.black.withOpacity(0.04),
+                  width: 0.8,
+                ),
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _headerAction(IconData icon) {
-    return Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: AppColors.secondary.withOpacity(0.14),
-        borderRadius: BorderRadius.circular(11),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(11),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: isDark
+                ? Colors.white.withOpacity(0.08)
+                : AppColors.secondary.withOpacity(0.14),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withOpacity(0.12)
+                  : Colors.white.withOpacity(0.55),
+              width: 0.9,
+            ),
+          ),
+          child: Icon(icon, color: AppColors.secondary, size: 18),
+        ),
       ),
-      child: Icon(icon, color: AppColors.secondary, size: 18),
     );
   }
 
@@ -849,23 +932,65 @@ class _ChatPageState extends State<ChatPage>
   }
 
   Widget _buildEmptyState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.chat_bubble_outline,
-              size: 64, color: AppColors.greyColor.withOpacity(0.5)),
-          const SizedBox(height: 16),
-          Text(_isCliqueBot ? 'Say hi to Clique' : 'No messages yet',
-              style: AppTheme.greyTextStyle
-                  .copyWith(fontSize: 16, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 8),
-          Text(
-              _isCliqueBot
-                  ? 'Your chat is saved on this device'
-                  : 'Start the conversation',
-              style: AppTheme.greyTextStyle.copyWith(fontSize: 14)),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(
+                color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.white.withOpacity(0.55),
+                  width: 0.9,
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.chat_bubble_outline,
+                    size: 54,
+                    color: AppColors.greyColor.withOpacity(0.5),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _isCliqueBot ? 'Say hi to Clique' : 'No messages yet',
+                    style: AppTheme.blackTextStyle.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _isCliqueBot
+                        ? 'Your chat is saved on this device'
+                        : 'Start the conversation',
+                    textAlign: TextAlign.center,
+                    style: AppTheme.greyTextStyle.copyWith(fontSize: 13.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -904,28 +1029,44 @@ class _ChatPageState extends State<ChatPage>
       child: Row(
         children: [
           const SizedBox(width: 44),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.darkCard : AppColors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ...List.generate(
-                    3,
-                    (i) => Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          width: 4,
-                          height: 4 + (i == 1 ? 4 : 0),
-                          decoration: const BoxDecoration(
-                              shape: BoxShape.circle, color: AppColors.primary),
-                        )),
-                const SizedBox(width: 8),
-                Text('Typing...',
-                    style: AppTheme.greyTextStyle.copyWith(fontSize: 12)),
-              ],
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.white.withOpacity(0.55),
+                    width: 0.9,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ...List.generate(
+                        3,
+                        (i) => Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              width: 4,
+                              height: 4 + (i == 1 ? 4 : 0),
+                              decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: AppColors.primary),
+                            )),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Typing...',
+                      style: AppTheme.greyTextStyle.copyWith(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -1129,6 +1270,73 @@ class _ChatMessageSlot extends StatelessWidget {
   }
 }
 
+/// Glass scroll-to-bottom FAB.
+class _GlassScrollToBottom extends StatelessWidget {
+  final Color chatColor;
+  final VoidCallback onPressed;
+  final String heroTag;
+
+  const _GlassScrollToBottom({
+    required this.chatColor,
+    required this.onPressed,
+    required this.heroTag,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipOval(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: chatColor.withOpacity(isDark ? 0.65 : 0.82),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.14)
+                      : Colors.white.withOpacity(0.55),
+                  width: 0.9,
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(0.25),
+                    Colors.transparent,
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: chatColor.withOpacity(0.28),
+                    blurRadius: 10,
+                    spreadRadius: -2,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: AppColors.white,
+                size: 22,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DateSeparator extends StatelessWidget {
   final String label;
 
@@ -1140,23 +1348,30 @@ class _DateSeparator extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: isDark
-                ? AppColors.black.withOpacity(0.54)
-                : AppColors.white.withOpacity(0.82),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: AppColors.card,
-            ),
-          ),
-          child: Text(
-            label,
-            style: AppTheme.greyTextStyle.copyWith(
-              fontSize: 11,
-              color: AppColors.text,
-              fontWeight: FontWeight.bold,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.white.withOpacity(0.55),
+                  width: 0.9,
+                ),
+              ),
+              child: Text(
+                label,
+                style: AppTheme.greyTextStyle.copyWith(
+                  fontSize: 11,
+                  color: AppColors.text,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ),
         ),

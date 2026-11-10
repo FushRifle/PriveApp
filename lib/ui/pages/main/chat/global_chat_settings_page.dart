@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -90,7 +92,7 @@ class _GlobalChatSettingsPageState extends State<GlobalChatSettingsPage> {
           AppPageHeader(
             title: 'Chat settings',
             subtitle: 'Defaults for every conversation',
-            leadingIcon: Icons.arrow_back_rounded,
+            leadingIcon: Icons.chevron_left_rounded,
             onLeadingTap: () => Navigator.maybePop(context),
           ),
           Expanded(
@@ -315,66 +317,92 @@ class _GlobalChatSettingsPageState extends State<GlobalChatSettingsPage> {
     required String selected,
     required String Function(String value) labelFor,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppColors.transparent,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.35),
       builder: (context) {
-        return Material(
-          color: AppColors.card,
+        return ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          clipBehavior: Clip.antiAlias,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 12, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 34,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.textHint.withOpacity(0.45),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-                    child: Text(
-                      title,
-                      style: AppTheme.blackTextStyle.copyWith(
-                        fontSize: 15,
-                        fontWeight: AppTheme.bold,
-                      ),
-                    ),
-                  ),
-                  ...values.map(
-                    (value) => ListTile(
-                      minTileHeight: 48,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      title: Text(
-                        labelFor(value),
-                        style: AppTheme.blackTextStyle.copyWith(
-                          fontSize: 12.5,
-                          fontWeight: value == selected
-                              ? AppTheme.bold
-                              : AppTheme.medium,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.white.withOpacity(0.55),
+                  width: 0.9,
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(isDark ? 0.05 : 0.18),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 9, 12, 14),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 34,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.textHint.withOpacity(0.45),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
                         ),
                       ),
-                      trailing: value == selected
-                          ? const Icon(
-                              Icons.check_rounded,
-                              color: AppColors.secondary,
-                              size: 20,
-                            )
-                          : null,
-                      onTap: () => Navigator.pop(context, value),
-                    ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+                        child: Text(
+                          title,
+                          style: AppTheme.blackTextStyle.copyWith(
+                            fontSize: 15,
+                            fontWeight: AppTheme.bold,
+                          ),
+                        ),
+                      ),
+                      ...values.map(
+                        (value) => ListTile(
+                          minTileHeight: 48,
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 4),
+                          title: Text(
+                            labelFor(value),
+                            style: AppTheme.blackTextStyle.copyWith(
+                              fontSize: 12.5,
+                              fontWeight: value == selected
+                                  ? AppTheme.bold
+                                  : AppTheme.medium,
+                            ),
+                          ),
+                          trailing: value == selected
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  color: AppColors.secondary,
+                                  size: 20,
+                                )
+                              : null,
+                          onTap: () => Navigator.pop(context, value),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -406,48 +434,89 @@ class _MessagePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Preview',
-            style: AppTheme.greyTextStyle.copyWith(
-              fontSize: 10.5,
-              fontWeight: AppTheme.semiBold,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.white.withOpacity(0.55),
+              width: 0.9,
             ),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                Colors.transparent,
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(isDark ? 0.24 : 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 260),
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(16),
-                  bottomLeft: Radius.circular(16),
-                  bottomRight: Radius.circular(4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Preview',
+                style: AppTheme.greyTextStyle.copyWith(
+                  fontSize: 10.5,
+                  fontWeight: AppTheme.semiBold,
                 ),
               ),
-              child: Text(
-                'This is how your messages will look.',
-                style: AppTheme.whiteTextStyle.copyWith(
-                  fontSize: fontSize,
-                  height: 1.35,
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 260),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.9),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      topRight: Radius.circular(16),
+                      bottomLeft: Radius.circular(16),
+                      bottomRight: Radius.circular(4),
+                    ),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.18),
+                      width: 0.9,
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(0.18),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                  child: Text(
+                    'This is how your messages will look.',
+                    style: AppTheme.whiteTextStyle.copyWith(
+                      fontSize: fontSize,
+                      height: 1.35,
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -466,41 +535,82 @@ class _SettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(13, 12, 13, 8),
-            child: Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.secondary.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(icon, size: 17, color: AppColors.secondary),
-                ),
-                const SizedBox(width: 9),
-                Text(
-                  title,
-                  style: AppTheme.blackTextStyle.copyWith(
-                    fontSize: 13,
-                    fontWeight: AppTheme.bold,
-                  ),
-                ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.white.withOpacity(0.55),
+              width: 0.9,
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                Colors.transparent,
               ],
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(isDark ? 0.24 : 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-          ...children,
-        ],
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(13, 12, 13, 8),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.secondary.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.08)
+                                  : Colors.white.withOpacity(0.45),
+                              width: 0.8,
+                            ),
+                          ),
+                          child:
+                              Icon(icon, size: 17, color: AppColors.secondary),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Text(
+                      title,
+                      style: AppTheme.blackTextStyle.copyWith(
+                        fontSize: 13,
+                        fontWeight: AppTheme.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ...children,
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -664,6 +774,8 @@ class _ChatColorSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(13, 5, 13, 12),
       child: Row(
@@ -694,9 +806,18 @@ class _ChatColorSelector extends StatelessWidget {
                       border: Border.all(
                         color: selected == option.id
                             ? AppColors.text
-                            : AppColors.transparent,
+                            : (isDark
+                                ? Colors.white.withOpacity(0.12)
+                                : Colors.white.withOpacity(0.55)),
                         width: 1.5,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(isDark ? 0.28 : 0.08),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -737,32 +858,62 @@ class _SettingsError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.cloud_off_outlined,
-              color: AppColors.textSecondary,
-              size: 32,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 320),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.card.withOpacity(isDark ? 0.55 : 0.72),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.white.withOpacity(0.55),
+                  width: 0.9,
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(isDark ? 0.04 : 0.14),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.cloud_off_outlined,
+                    color: AppColors.textSecondary,
+                    size: 32,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.greyTextStyle.copyWith(fontSize: 11.5),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 17),
+                    label: const Text('Try again'),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.greyTextStyle.copyWith(fontSize: 11.5),
-            ),
-            const SizedBox(height: 12),
-            TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 17),
-              label: const Text('Try again'),
-            ),
-          ],
+          ),
         ),
       ),
     );

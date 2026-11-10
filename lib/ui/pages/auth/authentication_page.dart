@@ -85,7 +85,7 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: BlocConsumer<AuthBloc, AuthState>(
           listener: (context, state) {
@@ -160,7 +160,7 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
                 existingUser: _existingUser,
                 onChanged: _setMode,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 7),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 switchInCurve: Curves.easeOutCubic,
@@ -201,7 +201,7 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 7),
               Row(
                 children: [
                   Expanded(
@@ -236,9 +236,9 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: 7),
               const _AuthDivider(),
-              const SizedBox(height: 26),
+              const SizedBox(height: 7),
               TextFormField(
                 controller: _email,
                 enabled: !state.isLoading,

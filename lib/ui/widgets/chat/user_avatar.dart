@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:clique/ui/widgets/common/app_network_image.dart';
 
@@ -21,6 +23,11 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark
+        ? Colors.white.withOpacity(0.14)
+        : Theme.of(context).colorScheme.primary.withOpacity(0.55);
+
     return GestureDetector(
       onTap: onTap,
       child: Stack(
@@ -31,22 +38,37 @@ class UserAvatar extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: Theme.of(context).colorScheme.primary,
+                color: borderColor,
                 width: 2,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(isDark ? 0.24 : 0.06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: ClipOval(
-              child: avatarUrl != null && avatarUrl!.isNotEmpty
-                  ? AppNetworkImage(
-                      imageUrl: avatarUrl!,
-                      fit: BoxFit.cover,
-                      preset: AppNetworkImagePreset.avatar,
-                      placeholder: (_) => Container(
-                        color: Colors.grey[300],
-                      ),
-                      errorBuilder: (_) => _buildInitialsAvatar(),
-                    )
-                  : _buildInitialsAvatar(),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                child: Container(
+                  color: (isDark
+                          ? Colors.white.withOpacity(0.06)
+                          : Colors.white.withOpacity(0.5))
+                      .withOpacity(0.5),
+                  child: avatarUrl != null && avatarUrl!.isNotEmpty
+                      ? AppNetworkImage(
+                          imageUrl: avatarUrl!,
+                          fit: BoxFit.cover,
+                          preset: AppNetworkImagePreset.avatar,
+                          placeholder: (_) =>
+                              Container(color: Colors.grey[300]),
+                          errorBuilder: (_) => _buildInitialsAvatar(),
+                        )
+                      : _buildInitialsAvatar(),
+                ),
+              ),
             ),
           ),
           if (showOnlineStatus)
@@ -60,7 +82,7 @@ class UserAvatar extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: isOnline ? Colors.green : Colors.grey,
                   border: Border.all(
-                    color: Colors.white,
+                    color: isDark ? Colors.black54 : Colors.white,
                     width: 2,
                   ),
                 ),
