@@ -10,11 +10,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../firebase_options.dart';
 import '../../models/calls.dart';
 import '../../services/calls/call_service.dart';
+import '../../services/calls/stream_call_service.dart';
 import '../../../ui/pages/main/chat/call/incoming_call_screen.dart';
 import 'notification_service.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (!_isStreamVideoPayload(message.data)) return;
   try {
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(
@@ -22,6 +24,13 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       );
     }
   } catch (_) {}
+  try {
+    await StreamCallService.instance.handleBackgroundRingingPayload(
+      Map<String, dynamic>.from(message.data),
+    );
+  } catch (error) {
+    debugPrint('Background call notification failed: $error');
+  }
 }
 
 class PushNotificationService with WidgetsBindingObserver {
@@ -307,6 +316,16 @@ class PushNotificationService with WidgetsBindingObserver {
 
   Future<void> _handleForegroundMessage(RemoteMessage message) async {
     debugPrint('Foreground push received: ${message.messageId}');
+    if (_isStreamVideoPayload(message.data) &&
+        StreamCallService.instance.isConnected) {
+      try {
+        final handled = await StreamCallService.instance.client
+            .handleRingingFlowNotifications(message.data);
+        if (handled) return;
+      } catch (error) {
+        debugPrint('Stream ringing notification failed: $error');
+      }
+    }
     _cacheIncomingCall(message);
     _presentPendingIncomingCall();
 
@@ -474,4 +493,10 @@ class PushNotificationService with WidgetsBindingObserver {
     final session = Supabase.instance.client.auth.currentSession;
     return session != null && session.accessToken.trim().isNotEmpty;
   }
+}
+
+bool _isStreamVideoPayload(Map<String, dynamic> data) {
+  final sender = data['sender']?.toString().toLowerCase() ?? '';
+  final type = data['type']?.toString().toLowerCase() ?? '';
+  return sender == 'stream.video' || type.startsWith('call.');
 }

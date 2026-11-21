@@ -1,7 +1,9 @@
 import 'package:clique/core/models/calls.dart';
 import 'package:clique/core/services/calls/permission_service.dart';
+import 'package:clique/core/services/calls/call_observability_service.dart';
 import 'package:clique/ui/pages/main/chat/call/outgoing_call_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:stream_video_push_notification/stream_video_push_notification.dart';
 
 class CallButton extends StatelessWidget {
   final UserInfo receiver;
@@ -52,6 +54,17 @@ class CallButton extends StatelessWidget {
     final navigator = Navigator.of(context);
 
     final isVideo = callType == 'video';
+    CallObservabilityService.instance.record(
+      'call_permission',
+      callType: callType,
+    );
+    try {
+      await StreamVideoPushNotificationManager
+          .ensureFullScreenIntentPermission();
+    } catch (_) {
+      // This is Android-only and is best-effort on devices that do not expose
+      // the full-screen intent settings page.
+    }
     final hasPermissions =
         await PermissionService.checkPermissions(video: isVideo);
     if (!context.mounted) return;
@@ -62,6 +75,11 @@ class CallButton extends StatelessWidget {
       if (!context.mounted) return;
 
       if (!granted) {
+        CallObservabilityService.instance.record(
+          'call_permission',
+          outcome: 'denied',
+          callType: callType,
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Required call permission was not granted'),
@@ -70,6 +88,12 @@ class CallButton extends StatelessWidget {
         return;
       }
     }
+
+    CallObservabilityService.instance.record(
+      'call_permission',
+      outcome: 'success',
+      callType: callType,
+    );
 
     await navigator.push(
       MaterialPageRoute(

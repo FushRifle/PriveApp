@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clique/core/models/calls.dart';
 import 'package:clique/core/services/calls/call_service.dart';
+import 'package:clique/core/services/calls/call_observability_service.dart';
 import 'package:clique/core/services/calls/stream_call_service.dart';
 import 'package:flutter/material.dart';
 import 'package:stream_video_flutter/stream_video_flutter.dart' as stream;
@@ -43,12 +44,20 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
   void _startBootstrapTimeout() {
     _unansweredTimer?.cancel();
     _unansweredTimer = Timer(const Duration(seconds: 30), () {
-      if (!mounted || _call != null || _isCancelling) return;
+      if (!mounted || _isCancelling) return;
+      final status = _call?.state.value.status;
+      final wasAccepted = status is stream.CallStatusOutgoing
+          ? status.acceptedByCallee
+          : status?.isConnected == true || status?.isJoined == true;
+      if (wasAccepted) return;
       setState(() {
         _isBootstrapping = false;
         _status = 'Call could not connect';
       });
-      unawaited(_showErrorAndExit('The call took too long to connect.'));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('The call was not answered.')),
+      );
+      unawaited(_cancelCall());
     });
   }
 
@@ -61,6 +70,10 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
     });
 
     try {
+      CallObservabilityService.instance.record(
+        'backend_call_start',
+        callType: widget.callType ?? _backendCall?.call.callType,
+      );
       final backendCall = _backendCall ??
           await _callService.startCall(
             receiverId: widget.receiver.id,
@@ -85,13 +98,25 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
         _isBootstrapping = false;
         _status = 'Calling...';
       });
-      _unansweredTimer?.cancel();
+      CallObservabilityService.instance.record(
+        'backend_call_start',
+        outcome: 'success',
+        callType: backendCall.call.callType,
+        roomId: backendCall.roomId,
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _status = e.toString();
         _isBootstrapping = false;
       });
+      CallObservabilityService.instance.record(
+        'outgoing_call_bootstrap',
+        outcome: 'failure',
+        callType: widget.callType,
+        roomId: _backendCall?.roomId,
+        error: e,
+      );
       await _showErrorAndExit(_status);
     }
   }
@@ -111,6 +136,13 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
         await _callService.endCall(callId: backendCall.call.id);
       } catch (_) {}
     }
+
+    CallObservabilityService.instance.record(
+      'outgoing_call_cancel',
+      outcome: 'success',
+      callType: widget.callType ?? _backendCall?.call.callType,
+      roomId: _backendCall?.roomId,
+    );
 
     if (mounted) {
       Navigator.pop(context);

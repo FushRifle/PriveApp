@@ -33,6 +33,7 @@ import 'package:clique/core/local_cache/local_cache_service.dart';
 import 'package:clique/core/services/notification/push_notification_service.dart';
 import 'package:clique/firebase_options.dart';
 import 'package:clique/ui/pages/auth/security/unlock_page.dart';
+import 'package:clique/ui/pages/main/chat/call/active_call_screen.dart';
 
 import 'package:clique/core/router/app_router.dart';
 
@@ -109,6 +110,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   DateTime? _lastAuthCheck;
+  bool _nativeCallRouteOpen = false;
 
   @override
   void initState() {
@@ -118,11 +120,29 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
 
     _authBloc = AuthBloc();
     PushNotificationService.instance.setNavigatorKey(_navigatorKey);
+    StreamCallService.instance.setOnNativeCallAccepted((call) {
+      if (_nativeCallRouteOpen) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final navigator = _navigatorKey.currentState;
+        if (navigator == null || _nativeCallRouteOpen) return;
+        _nativeCallRouteOpen = true;
+        navigator
+            .push<void>(
+          MaterialPageRoute(
+            builder: (_) => ActiveCallScreen.fromNativeAcceptance(call: call),
+          ),
+        )
+            .whenComplete(() {
+          _nativeCallRouteOpen = false;
+        });
+      });
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    StreamCallService.instance.setOnNativeCallAccepted(null);
 
     _authBloc.close();
 

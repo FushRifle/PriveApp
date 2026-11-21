@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clique/core/models/calls.dart';
 import 'package:clique/core/services/calls/call_service.dart';
+import 'package:clique/core/services/calls/call_observability_service.dart';
 import 'package:clique/core/services/calls/stream_call_service.dart';
 import 'package:clique/core/services/calls/permission_service.dart';
 import 'package:flutter/material.dart';
@@ -45,12 +46,25 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
         _call = call;
         _isPreparing = false;
       });
+      CallObservabilityService.instance.record(
+        'incoming_call_open',
+        outcome: 'success',
+        callType: widget.notification.callType,
+        roomId: widget.notification.roomId,
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _status = e.toString();
         _isPreparing = false;
       });
+      CallObservabilityService.instance.record(
+        'incoming_call_open',
+        outcome: 'failure',
+        callType: widget.notification.callType,
+        roomId: widget.notification.roomId,
+        error: e,
+      );
       await _showErrorAndExit(_status);
     }
   }
@@ -73,7 +87,20 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
       if (isVideo) {
         await _call!.setCameraEnabled(enabled: true);
       }
+      CallObservabilityService.instance.record(
+        'incoming_call_accept',
+        outcome: 'success',
+        callType: widget.notification.callType,
+        roomId: widget.notification.roomId,
+      );
     } catch (e) {
+      CallObservabilityService.instance.record(
+        'incoming_call_accept',
+        outcome: 'failure',
+        callType: widget.notification.callType,
+        roomId: widget.notification.roomId,
+        error: e,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.toString())),

@@ -220,7 +220,7 @@ class _PostVideoState extends State<PostVideo>
       }
 
       return FittedBox(
-        fit: BoxFit.fitWidth,
+        fit: BoxFit.contain,
         child: SizedBox(
           width: size.width,
           height: size.height,
@@ -252,7 +252,7 @@ class _VideoFallback extends StatelessWidget {
     if (image != null && image.isNotEmpty) {
       return AppNetworkImage(
         imageUrl: image,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         preset: AppNetworkImagePreset.card,
         placeholder: (_) => _placeholder(),
         errorBuilder: (_) => _placeholder(),

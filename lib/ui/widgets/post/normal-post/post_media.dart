@@ -91,9 +91,12 @@ class _SinglePostMedia extends StatelessWidget {
         ? width / height
         : 4 / 5;
     final type = attachment.type.toLowerCase();
+    final viewportRatio = ratio.clamp(4 / 5, 16 / 9).toDouble();
 
     return AspectRatio(
-      aspectRatio: ratio,
+      // Preserve comfortable source ratios, but bound very tall and panoramic
+      // media so one post never consumes the entire feed viewport.
+      aspectRatio: viewportRatio,
       child: switch (type) {
         'image' => PostImage(post: post, attachment: attachment),
         'video' => PostVideo(

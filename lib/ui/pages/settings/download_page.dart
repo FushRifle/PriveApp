@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:clique/app/configs/colors.dart';
 import 'package:clique/app/configs/theme.dart';
+import 'package:clique/core/services/download/download_settings_service.dart';
 import 'package:clique/ui/widgets/common/app_page_header.dart';
 
 class DownloadPage extends StatefulWidget {
@@ -15,6 +16,14 @@ class _DownloadPageState extends State<DownloadPage> {
   bool _wifiOnly = true;
   bool _saveToGallery = false;
   String _quality = 'Original';
+  bool _isLoading = true;
+  bool _isClearing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreferences();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +42,11 @@ class _DownloadPageState extends State<DownloadPage> {
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 32),
               children: [
-                _DownloadSummary(quality: _quality),
+                _DownloadSummary(
+                  quality: _quality,
+                  isLoading: _isLoading,
+                  isClearing: _isClearing,
+                ),
                 const SizedBox(height: 12),
                 _SettingsCard(
                   title: 'Download preferences',
@@ -41,7 +54,12 @@ class _DownloadPageState extends State<DownloadPage> {
                     SwitchListTile.adaptive(
                       value: _wifiOnly,
                       activeColor: AppColors.secondary,
-                      onChanged: (value) => setState(() => _wifiOnly = value),
+                      onChanged: _isLoading
+                          ? null
+                          : (value) {
+                              setState(() => _wifiOnly = value);
+                              _savePreferences();
+                            },
                       secondary: const _TileIcon(Icons.wifi_rounded),
                       title: const _TileTitle('Wi-Fi only'),
                       subtitle: const _TileSubtitle(
@@ -52,8 +70,12 @@ class _DownloadPageState extends State<DownloadPage> {
                     SwitchListTile.adaptive(
                       value: _saveToGallery,
                       activeColor: AppColors.secondary,
-                      onChanged: (value) =>
-                          setState(() => _saveToGallery = value),
+                      onChanged: _isLoading
+                          ? null
+                          : (value) {
+                              setState(() => _saveToGallery = value);
+                              _savePreferences();
+                            },
                       secondary: const _TileIcon(Icons.photo_library_outlined),
                       title: const _TileTitle('Save to gallery'),
                       subtitle: const _TileSubtitle(
@@ -66,7 +88,7 @@ class _DownloadPageState extends State<DownloadPage> {
                       title: const _TileTitle('Media quality'),
                       subtitle: _TileSubtitle(_quality),
                       trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: _chooseQuality,
+                      onTap: _isLoading ? null : _chooseQuality,
                     ),
                   ],
                 ),
@@ -85,7 +107,7 @@ class _DownloadPageState extends State<DownloadPage> {
                         Icons.delete_sweep_outlined,
                         color: AppColors.redColor,
                       ),
-                      onTap: _confirmClear,
+                      onTap: _isClearing ? null : _confirmClear,
                     ),
                   ],
                 ),
@@ -132,7 +154,29 @@ class _DownloadPageState extends State<DownloadPage> {
         ),
       ),
     );
-    if (selected != null && mounted) setState(() => _quality = selected);
+    if (selected != null && mounted) {
+      setState(() => _quality = selected);
+      await _savePreferences();
+    }
+  }
+
+  Future<void> _loadPreferences() async {
+    final preferences = await DownloadSettingsService.instance.load();
+    if (!mounted) return;
+    setState(() {
+      _wifiOnly = preferences.wifiOnly;
+      _saveToGallery = preferences.saveToGallery;
+      _quality = preferences.quality;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _savePreferences() {
+    return DownloadSettingsService.instance.save(
+      wifiOnly: _wifiOnly,
+      saveToGallery: _saveToGallery,
+      quality: _quality,
+    );
   }
 
   void _confirmClear() {
@@ -150,11 +194,32 @@ class _DownloadPageState extends State<DownloadPage> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
-              ScaffoldMessenger.of(this.context).showSnackBar(
-                const SnackBar(content: Text('Downloaded media cleared')),
-              );
+              setState(() => _isClearing = true);
+              try {
+                final removed = await DownloadSettingsService.instance
+                    .clearDownloadedMedia();
+                if (!mounted) return;
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      removed == 0
+                          ? 'Downloaded media cache cleared'
+                          : 'Downloaded media cleared · $removed temporary ${removed == 1 ? 'file' : 'files'} removed',
+                    ),
+                  ),
+                );
+              } catch (_) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Could not clear every downloaded file'),
+                  ),
+                );
+              } finally {
+                if (mounted) setState(() => _isClearing = false);
+              }
             },
             child: Text('Clear', style: TextStyle(color: AppColors.redColor)),
           ),
@@ -166,8 +231,14 @@ class _DownloadPageState extends State<DownloadPage> {
 
 class _DownloadSummary extends StatelessWidget {
   final String quality;
+  final bool isLoading;
+  final bool isClearing;
 
-  const _DownloadSummary({required this.quality});
+  const _DownloadSummary({
+    required this.quality,
+    required this.isLoading,
+    required this.isClearing,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -180,7 +251,11 @@ class _DownloadSummary extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const _TileIcon(Icons.download_done_rounded),
+          _TileIcon(
+            isClearing
+                ? Icons.cleaning_services_rounded
+                : Icons.download_done_rounded,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -195,7 +270,11 @@ class _DownloadSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '$quality quality · managed on this device',
+                  isLoading
+                      ? 'Loading download preferences…'
+                      : isClearing
+                          ? 'Removing cached and temporary media…'
+                          : '$quality quality · managed on this device',
                   style: AppTheme.greyTextStyle.copyWith(fontSize: 11),
                 ),
               ],

@@ -32,7 +32,6 @@ class NamedRoutes {
   static const communityGroupInfoScreen = '/community-group-info-screen';
   static const postDetailScreen = '/post-detail-screen';
   static const notificationsScreen = '/notifications-screen';
-  static const searchScreen = '/search-screen';
   static const chatScreen = '/chat-screen';
   static const globalChatSettingsScreen = '/chat-settings';
   static const reelsScreen = '/reels-screen';

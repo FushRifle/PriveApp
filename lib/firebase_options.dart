@@ -37,9 +37,9 @@ class DefaultFirebaseOptions {
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: ApiConfig.firebaseIosApiKey,
     appId: ApiConfig.firebaseIosAppId,
-    messagingSenderId: ApiConfig.firebaseMessagingSenderId,
-    projectId: ApiConfig.firebaseProjectId,
-    storageBucket: ApiConfig.firebaseStorageBucket,
+    messagingSenderId: ApiConfig.firebaseIosMessagingSenderId,
+    projectId: ApiConfig.firebaseIosProjectId,
+    storageBucket: ApiConfig.firebaseIosStorageBucket,
     iosBundleId: ApiConfig.firebaseIosBundleId,
   );
 }

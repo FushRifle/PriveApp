@@ -121,6 +121,17 @@ class CallService {
     }
   }
 
+  Future<CallResponse> syncAcceptedStreamCall({required String roomId}) async {
+    final activeCall = await getActiveCall();
+    if (activeCall == null || activeCall.roomId != roomId) {
+      throw StateError('The accepted call is no longer active');
+    }
+    if (activeCall.status == 'ringing') {
+      return acceptCall(callId: activeCall.id);
+    }
+    return CallResponse(call: activeCall, roomId: activeCall.roomId);
+  }
+
   String _extractError(DioException e) {
     final data = e.response?.data;
     if (data is Map && data['error'] != null) {

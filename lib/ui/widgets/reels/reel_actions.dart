@@ -82,9 +82,9 @@ class ActionButton extends StatelessWidget {
                   color: Colors.white,
                   fontSize: 11,
                   height: 1,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.bold,
                   shadows: [
-                    Shadow(color: AppColors.black, blurRadius: 4),
+                    Shadow(color: AppColors.white, blurRadius: 4),
                   ],
                 ),
               ),
