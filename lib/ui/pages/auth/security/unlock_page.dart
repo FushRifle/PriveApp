@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:local_auth/local_auth.dart';
@@ -39,6 +41,14 @@ class _AppUnlockPageState extends State<AppUnlockPage> {
   bool get _isLocked => widget.settings?.enabled == true;
 
   @override
+  void dispose() {
+    if (_isVerifying) {
+      unawaited(_localAuth.stopAuthentication());
+    }
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     _prepareUnlockState();
@@ -76,9 +86,10 @@ class _AppUnlockPageState extends State<AppUnlockPage> {
 
   Future<bool> _canUseBiometrics() async {
     try {
-      final canCheck = await _localAuth.canCheckBiometrics;
       final supported = await _localAuth.isDeviceSupported();
-      return canCheck && supported;
+      if (!supported) return false;
+      final enrolled = await _localAuth.getAvailableBiometrics();
+      return enrolled.isNotEmpty;
     } catch (_) {
       return false;
     }
@@ -152,6 +163,7 @@ class _AppUnlockPageState extends State<AppUnlockPage> {
       final unlocked = await _localAuth.authenticate(
         localizedReason: 'Authenticate to unlock Clique',
         biometricOnly: true,
+        persistAcrossBackgrounding: true,
       );
       if (!mounted) return;
       if (unlocked) {
@@ -159,9 +171,10 @@ class _AppUnlockPageState extends State<AppUnlockPage> {
         return;
       }
       setState(() => _errorText = 'Authentication failed');
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       setState(() => _errorText = 'Authentication unavailable');
+      debugPrint('Biometric unlock error: $error');
     } finally {
       if (mounted) {
         setState(() => _isVerifying = false);

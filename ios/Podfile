@@ -4,10 +4,6 @@ platform :ios, '15.0'
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 
-# Keep FlutterFire on the locally cached native SDK. This avoids CocoaPods
-# cloning the full firebase-ios-sdk repository during every clean install.
-$FirebaseSDKVersion = '12.10.0'
-
 project 'Runner', {
   'Debug' => :debug,
   'Profile' => :release,
@@ -45,6 +41,11 @@ post_install do |installer|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [
+        '$(inherited)',
+        'PERMISSION_CAMERA=1',
+        'PERMISSION_MICROPHONE=1',
+      ]
     end
   end
 end

@@ -69,6 +69,10 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
       }
       await widget.callService.acceptCall(callId: widget.notification.callId);
       await _call!.accept();
+      await _call!.setMicrophoneEnabled(enabled: true);
+      if (isVideo) {
+        await _call!.setCameraEnabled(enabled: true);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -140,6 +144,14 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
         body: SafeArea(
           child: stream.StreamCallContainer(
             call: call,
+            // Join the ringing session without opening hardware. Camera and
+            // microphone are enabled only after the user accepts and grants
+            // permission in _acceptCall.
+            callConnectOptions: stream.CallConnectOptions(
+              microphone: stream.TrackOption.disabled(),
+              camera: stream.TrackOption.disabled(),
+              speakerDefaultOn: widget.notification.callType == 'video',
+            ),
             onAcceptCallTap: _acceptCall,
             onDeclineCallTap: _declineCall,
             onCallDisconnected: _handleDisconnected,

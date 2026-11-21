@@ -70,6 +70,13 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
         body: SafeArea(
           child: stream.StreamCallContainer(
             call: call,
+            callConnectOptions: stream.CallConnectOptions(
+              microphone: stream.TrackOption.enabled(),
+              camera: widget.callResponse.call.callType == 'video'
+                  ? stream.TrackOption.enabled()
+                  : stream.TrackOption.disabled(),
+              speakerDefaultOn: widget.callResponse.call.callType == 'video',
+            ),
             onCallDisconnected: _handleDisconnected,
             callContentWidgetBuilder: (context, activeCall) =>
                 CliqueCallContent(

@@ -199,7 +199,11 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
                 ApiService().setAuthToken(token);
                 StreamCallService.instance.setAuthToken(token);
                 StreamChatService.instance.setAuthToken(token);
-                unawaited(StreamCallService.instance.connect());
+                unawaited(
+                  StreamCallService.instance.connect().catchError((error) {
+                    debugPrint('Stream Video connection deferred: $error');
+                  }),
+                );
                 final userID = state.user?['id']?.toString() ?? '';
                 final userId = int.tryParse(userID);
                 context.read<SettingsBloc>().add(

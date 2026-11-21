@@ -140,9 +140,25 @@ class CallResponse {
   });
 
   factory CallResponse.fromJson(Map<String, dynamic> json) {
+    final payload = json['data'] is Map
+        ? Map<String, dynamic>.from(json['data'] as Map)
+        : json;
+    final callJson = payload['call'] is Map
+        ? Map<String, dynamic>.from(payload['call'] as Map)
+        : payload;
+    final roomId = (payload['roomId'] ??
+                payload['room_id'] ??
+                callJson['roomId'] ??
+                callJson['room_id'])
+            ?.toString()
+            .trim() ??
+        '';
+    if (roomId.isEmpty) {
+      throw const FormatException('Call response did not include a room ID');
+    }
     return CallResponse(
-      call: Call.fromJson(Map<String, dynamic>.from(json['call'] as Map)),
-      roomId: json['roomId'] as String,
+      call: Call.fromJson(callJson),
+      roomId: roomId,
     );
   }
 }
@@ -159,10 +175,16 @@ class StreamAuthResponse {
   });
 
   factory StreamAuthResponse.fromJson(Map<String, dynamic> json) {
+    final payload = json['data'] is Map
+        ? Map<String, dynamic>.from(json['data'] as Map)
+        : json;
     return StreamAuthResponse(
-      apiKey: json['apiKey']?.toString().trim() ?? '',
-      token: json['token'] as String,
-      user: UserInfo.fromJson(Map<String, dynamic>.from(json['user'] as Map)),
+      apiKey:
+          (payload['apiKey'] ?? payload['api_key'])?.toString().trim() ?? '',
+      token: payload['token']?.toString().trim() ?? '',
+      user: UserInfo.fromJson(
+        Map<String, dynamic>.from(payload['user'] as Map),
+      ),
     );
   }
 }

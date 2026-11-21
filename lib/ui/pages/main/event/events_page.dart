@@ -88,7 +88,7 @@ class _EventsPageState extends State<EventsPage>
             children: [
               MainTabHeader(
                 title: 'Events',
-                subtitle: 'Find your next room, meetup, or night out.',
+                subtitle: 'Meet people. Make plans. Be there.',
                 actions: [
                   MainTabHeaderAction(
                     icon: Icons.add_rounded,
@@ -109,7 +109,7 @@ class _EventsPageState extends State<EventsPage>
                       SliverToBoxAdapter(
                         child: _PageWidth(
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+                            padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
                             child: EventsSearchAndFilters(
                               searchController: _searchController,
                               category: _category,
@@ -122,12 +122,22 @@ class _EventsPageState extends State<EventsPage>
                         ),
                       ),
 
+                      if (hasEvents && !isFiltered)
+                        SliverToBoxAdapter(
+                          child: _PageWidth(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
+                              child: _EventsOverview(events: state.events),
+                            ),
+                          ),
+                        ),
+
                       // Featured Section Label
                       if (hasEvents)
                         SliverToBoxAdapter(
                           child: _PageWidth(
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                               child: EventsSectionLabel(
                                 title:
                                     isFiltered ? 'Search results' : 'Up next',
@@ -177,7 +187,7 @@ class _EventsPageState extends State<EventsPage>
                           child: _PageWidth(
                             child: Padding(
                               padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
+                                  const EdgeInsets.symmetric(horizontal: 12),
                               child: EventsEmptyState(
                                 onCreate: _openCreateEvent,
                                 isFiltered: isFiltered,
@@ -244,7 +254,7 @@ class _EventsPageState extends State<EventsPage>
                             child: _PageWidth(
                               child: Padding(
                                 padding:
-                                    const EdgeInsets.fromLTRB(16, 28, 16, 14),
+                                    const EdgeInsets.fromLTRB(12, 24, 12, 10),
                                 child: EventsSectionLabel(
                                   title: isFiltered
                                       ? 'Keep exploring'
@@ -259,7 +269,7 @@ class _EventsPageState extends State<EventsPage>
                         // Remaining Events List
                         if (remaining.isNotEmpty)
                           SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
                             sliver: SliverToBoxAdapter(
                               child: _EventGrid(
                                 events: remaining,
@@ -567,6 +577,87 @@ class _BackgroundUpdatePill extends StatelessWidget {
               letterSpacing: 0.1,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EventsOverview extends StatelessWidget {
+  final List<EventModel> events;
+
+  const _EventsOverview({required this.events});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final upcoming = events.where((event) {
+      return (event.endsAt ?? event.startsAt.add(const Duration(hours: 4)))
+          .isAfter(now);
+    }).length;
+    final going = events.where((event) => event.isGoing).length;
+    final saved = events.where((event) => event.isInterested).length;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 13, 10, 13),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border.withOpacity(0.55)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.secondary,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Icon(
+              Icons.calendar_month_rounded,
+              color: AppColors.white,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$upcoming upcoming',
+                  style: AppTheme.blackTextStyle.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  going == 0
+                      ? 'Pick something worth showing up for'
+                      : 'You’re going to $going ${going == 1 ? 'event' : 'events'}',
+                  style: AppTheme.greyTextStyle.copyWith(fontSize: 11.5),
+                ),
+              ],
+            ),
+          ),
+          if (saved > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$saved saved',
+                style: AppTheme.greyTextStyle.copyWith(
+                  color: AppColors.text,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
         ],
       ),
     );

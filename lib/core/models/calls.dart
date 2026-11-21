@@ -27,20 +27,20 @@ class Call extends Equatable {
 
   factory Call.fromJson(Map<String, dynamic> json) {
     return Call(
-      id: json['id'] as int,
-      callerId: json['callerId'] as int,
-      receiverId: json['receiverId'] as int,
-      roomId: json['roomId'] as String,
-      callType: json['callType'] as String,
-      status: json['status'] as String,
-      startedAt: DateTime.parse(json['startedAt'] as String),
-      acceptedAt: json['acceptedAt'] != null 
-          ? DateTime.parse(json['acceptedAt'] as String) 
-          : null,
-      endedAt: json['endedAt'] != null 
-          ? DateTime.parse(json['endedAt'] as String) 
-          : null,
-      duration: json['duration'] as int? ?? 0,
+      id: _readInt(json['id']),
+      callerId: _readInt(json['callerId'] ?? json['caller_id']),
+      receiverId: _readInt(json['receiverId'] ?? json['receiver_id']),
+      roomId: _readString(json['roomId'] ?? json['room_id']),
+      callType: _readString(
+        json['callType'] ?? json['call_type'],
+        fallback: 'voice',
+      ),
+      status: _readString(json['status'], fallback: 'ringing'),
+      startedAt:
+          _readDate(json['startedAt'] ?? json['started_at']) ?? DateTime.now(),
+      acceptedAt: _readDate(json['acceptedAt'] ?? json['accepted_at']),
+      endedAt: _readDate(json['endedAt'] ?? json['ended_at']),
+      duration: _readInt(json['duration']),
     );
   }
 
@@ -84,12 +84,17 @@ class CallWithParticipants {
 
   factory CallWithParticipants.fromJson(Map<String, dynamic> json) {
     return CallWithParticipants(
-      call: Call.fromJson(json['call']),
-      caller: UserInfo.fromJson(json['caller']),
-      receiver: UserInfo.fromJson(json['receiver']),
+      call: Call.fromJson(Map<String, dynamic>.from(json['call'] as Map)),
+      caller:
+          UserInfo.fromJson(Map<String, dynamic>.from(json['caller'] as Map)),
+      receiver: UserInfo.fromJson(
+        Map<String, dynamic>.from(json['receiver'] as Map),
+      ),
       participants: (json['participants'] as List?)
-          ?.map((p) => UserInfo.fromJson(p))
-          .toList() ?? [],
+              ?.whereType<Map>()
+              .map((p) => UserInfo.fromJson(Map<String, dynamic>.from(p)))
+              .toList() ??
+          [],
     );
   }
 }
@@ -111,11 +116,11 @@ class UserInfo {
 
   factory UserInfo.fromJson(Map<String, dynamic> json) {
     return UserInfo(
-      id: json['id'] as int,
-      name: json['name'] as String,
-      username: json['username'] as String,
-      avatar: json['avatar'] as String? ?? '',
-      verified: json['verified'] as bool? ?? false,
+      id: _readInt(json['id'] ?? json['userId'] ?? json['user_id']),
+      name: _readString(json['name'], fallback: 'User'),
+      username: _readString(json['username']),
+      avatar: _readString(json['avatar'] ?? json['avatarUrl']),
+      verified: _readBool(json['verified'] ?? json['isVerified']),
     );
   }
 }
@@ -147,16 +152,20 @@ class CallHistory {
 
   factory CallHistory.fromJson(Map<String, dynamic> json) {
     return CallHistory(
-      id: json['id'] as int,
-      userId: json['userId'] as int,
-      callId: json['callId'] as int,
-      otherUserId: json['otherUserId'] as int,
-      callType: json['callType'] as String,
-      direction: json['direction'] as String,
-      status: json['status'] as String,
-      duration: json['duration'] as int,
-      startedAt: DateTime.parse(json['startedAt'] as String),
-      endedAt: DateTime.parse(json['endedAt'] as String),
+      id: _readInt(json['id']),
+      userId: _readInt(json['userId'] ?? json['user_id']),
+      callId: _readInt(json['callId'] ?? json['call_id']),
+      otherUserId: _readInt(json['otherUserId'] ?? json['other_user_id']),
+      callType: _readString(
+        json['callType'] ?? json['call_type'],
+        fallback: 'voice',
+      ),
+      direction: _readString(json['direction']),
+      status: _readString(json['status']),
+      duration: _readInt(json['duration']),
+      startedAt:
+          _readDate(json['startedAt'] ?? json['started_at']) ?? DateTime.now(),
+      endedAt: _readDate(json['endedAt'] ?? json['ended_at']) ?? DateTime.now(),
     );
   }
 
@@ -182,10 +191,37 @@ class IncomingCallNotification {
 
   factory IncomingCallNotification.fromJson(Map<String, dynamic> json) {
     return IncomingCallNotification(
-      callId: json['callId'] as int,
-      caller: UserInfo.fromJson(json['caller']),
-      callType: json['callType'] as String,
-      roomId: json['roomId'] as String,
+      callId: _readInt(json['callId'] ?? json['call_id']),
+      caller: UserInfo.fromJson(
+        Map<String, dynamic>.from(json['caller'] as Map),
+      ),
+      callType: _readString(
+        json['callType'] ?? json['call_type'],
+        fallback: 'voice',
+      ),
+      roomId: _readString(json['roomId'] ?? json['room_id']),
     );
   }
+}
+
+int _readInt(dynamic value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+String _readString(dynamic value, {String fallback = ''}) {
+  final text = value?.toString().trim() ?? '';
+  return text.isEmpty ? fallback : text;
+}
+
+bool _readBool(dynamic value) {
+  if (value is bool) return value;
+  final text = value?.toString().toLowerCase();
+  return text == 'true' || text == '1';
+}
+
+DateTime? _readDate(dynamic value) {
+  final text = value?.toString().trim() ?? '';
+  return text.isEmpty ? null : DateTime.tryParse(text)?.toLocal();
 }

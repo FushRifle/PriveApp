@@ -54,6 +54,9 @@ class _LockScreenPageState extends State<LockScreenPage> {
 
   @override
   void dispose() {
+    if (_isVerifying) {
+      unawaited(_localAuth.stopAuthentication());
+    }
     super.dispose();
   }
 
@@ -62,6 +65,7 @@ class _LockScreenPageState extends State<LockScreenPage> {
       // Use enrolled biometrics as the criterion; more reliable than canCheckBiometrics alone
       final enrolled = await _localAuth.getAvailableBiometrics();
       final isDeviceSupported = await _localAuth.isDeviceSupported();
+      if (!mounted) return;
       setState(() {
         _isBiometricAvailable = isDeviceSupported && enrolled.isNotEmpty;
       });
@@ -114,6 +118,7 @@ class _LockScreenPageState extends State<LockScreenPage> {
   }
 
   Future<void> _verifyBiometric() async {
+    if (_isVerifying || !_isBiometricAvailable) return;
     setState(() {
       _isVerifying = true;
       _error = null;
@@ -121,7 +126,7 @@ class _LockScreenPageState extends State<LockScreenPage> {
 
     try {
       final isAuthenticated = await _localAuth.authenticate(
-        localizedReason: 'Authenticate to enable biometric lock',
+        localizedReason: 'Authenticate to unlock Clique',
         biometricOnly: true,
         persistAcrossBackgrounding: true, // Replaces the old stickyAuth
       );
@@ -173,6 +178,14 @@ class _LockScreenPageState extends State<LockScreenPage> {
   }
 
   Future<void> _enableBiometric() async {
+    if (_isVerifying) return;
+    if (!_isBiometricAvailable) {
+      if (mounted) {
+        setState(() => _error =
+            'Set up Face ID, Touch ID, or fingerprint in device settings first.');
+      }
+      return;
+    }
     setState(() {
       _isVerifying = true;
       _error = null;
@@ -200,19 +213,20 @@ class _LockScreenPageState extends State<LockScreenPage> {
         }
         _reloadSettingsSilently();
         _showSuccessSheet('Biometric lock enabled successfully');
-      } else {
+      } else if (mounted) {
         setState(() {
           _error = 'Authentication failed';
         });
       }
     } catch (e) {
-      setState(() {
-        _error = 'Error: ${e.toString()}';
-      });
+      if (mounted) {
+        setState(() {
+          _error = 'Biometric authentication is currently unavailable.';
+        });
+      }
+      debugPrint('Biometric enable error: $e');
     } finally {
-      setState(() {
-        _isVerifying = false;
-      });
+      if (mounted) setState(() => _isVerifying = false);
     }
   }
 

@@ -164,6 +164,13 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
         body: SafeArea(
           child: stream.StreamCallContainer(
             call: call,
+            callConnectOptions: stream.CallConnectOptions(
+              microphone: stream.TrackOption.enabled(),
+              camera: _backendCall?.call.callType == 'video'
+                  ? stream.TrackOption.enabled()
+                  : stream.TrackOption.disabled(),
+              speakerDefaultOn: _backendCall?.call.callType == 'video',
+            ),
             onCancelCallTap: _cancelCall,
             onCallDisconnected: _handleDisconnected,
             callContentWidgetBuilder: (context, activeCall) =>

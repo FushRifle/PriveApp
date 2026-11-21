@@ -40,10 +40,10 @@ class EventsSearchAndFilters extends StatelessWidget {
           children: [
             Expanded(
               child: Container(
-                height: 48,
+                height: 44,
                 decoration: BoxDecoration(
                   color: AppColors.card,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: AppColors.border.withOpacity(0.7),
                   ),
@@ -59,7 +59,7 @@ class EventsSearchAndFilters extends StatelessWidget {
                       color: AppColors.textSecondary,
                       fontSize: 14,
                     ),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 21),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 19),
                     suffixIcon: ValueListenableBuilder<TextEditingValue>(
                       valueListenable: searchController,
                       builder: (context, value, _) {
@@ -83,7 +83,7 @@ class EventsSearchAndFilters extends StatelessWidget {
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
-                      vertical: 16,
+                      vertical: 13,
                     ),
                   ),
                 ),
@@ -91,7 +91,7 @@ class EventsSearchAndFilters extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -127,8 +127,7 @@ class _CategoryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color:
-          selected ? AppColors.primary.withOpacity(0.14) : AppColors.background,
+      color: selected ? AppColors.secondary : AppColors.card,
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -140,15 +139,16 @@ class _CategoryTab extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border,
-              width: 1,
+              color: selected
+                  ? AppColors.secondary
+                  : AppColors.border.withOpacity(0.55),
             ),
           ),
           child: Text(
             label,
             style: AppTheme.greyTextStyle.copyWith(
-              color: selected ? AppColors.primary : AppColors.text,
-              fontSize: 13,
+              color: selected ? AppColors.white : AppColors.text,
+              fontSize: 12,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
             ),
           ),

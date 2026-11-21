@@ -43,13 +43,13 @@ class EventCard extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
             child: Container(
               decoration: BoxDecoration(
                 color: AppColors.card,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: AppColors.border.withOpacity(0.7),
+                  color: AppColors.border.withOpacity(0.52),
                 ),
               ),
               clipBehavior: Clip.antiAlias,
@@ -63,25 +63,6 @@ class EventCard extends StatelessWidget {
                       _EventImage(
                         imageUrl: event.imageUrl,
                         compact: isCompactImage,
-                      ),
-                      // Gradient overlay for better tag visibility
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: 60,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withOpacity(0.35),
-                                Colors.transparent,
-                              ],
-                            ),
-                          ),
-                        ),
                       ),
                       // Tags
                       Positioned(
@@ -116,7 +97,12 @@ class EventCard extends StatelessWidget {
 
                   // Content Section
                   Padding(
-                    padding: EdgeInsets.all(isCompactImage ? 14 : 18),
+                    padding: EdgeInsets.fromLTRB(
+                      isCompactImage ? 13 : 16,
+                      isCompactImage ? 13 : 16,
+                      isCompactImage ? 13 : 16,
+                      isCompactImage ? 14 : 17,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -126,7 +112,7 @@ class EventCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _DateRail(date: event.startsAt),
-                            const SizedBox(width: 14),
+                            const SizedBox(width: 11),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,21 +123,21 @@ class EventCard extends StatelessWidget {
                                     maxLines: isCompactImage ? 2 : 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTheme.blackTextStyle.copyWith(
-                                      fontSize: isCompactImage ? 16 : 18,
+                                      fontSize: isCompactImage ? 15.5 : 17,
                                       fontWeight: AppTheme.bold,
                                       height: 1.25,
                                       letterSpacing: -0.2,
                                     ),
                                   ),
                                   if (event.description.isNotEmpty) ...[
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 5),
                                     Text(
                                       event.description,
                                       maxLines: isCompactImage ? 1 : 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTheme.greyTextStyle.copyWith(
                                         height: 1.45,
-                                        fontSize: 13.5,
+                                        fontSize: 12.5,
                                       ),
                                     ),
                                   ],
@@ -161,7 +147,7 @@ class EventCard extends StatelessWidget {
                           ],
                         ),
 
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
 
                         // Metadata Chips
                         Wrap(
@@ -189,7 +175,7 @@ class EventCard extends StatelessWidget {
                           ],
                         ),
 
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 14),
 
                         // Action Buttons
                         if (isOwner)
@@ -199,7 +185,7 @@ class EventCard extends StatelessWidget {
                             label: const Text('Edit Event'),
                             style: FilledButton.styleFrom(
                               minimumSize: const Size(double.infinity, 46),
-                              backgroundColor: AppColors.primary,
+                              backgroundColor: AppColors.secondary,
                               foregroundColor: AppColors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -224,7 +210,7 @@ class EventCard extends StatelessWidget {
                                   style: FilledButton.styleFrom(
                                     backgroundColor: event.isGoing
                                         ? AppColors.success.withOpacity(0.12)
-                                        : AppColors.primary,
+                                        : AppColors.secondary,
                                     foregroundColor: event.isGoing
                                         ? AppColors.success
                                         : AppColors.white,
@@ -404,7 +390,7 @@ class _EventImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = compact ? 130.0 : 170.0;
+    final height = compact ? 118.0 : 156.0;
 
     if (imageUrl.trim().startsWith('http')) {
       return SizedBox(
@@ -428,19 +414,19 @@ class _EventImage extends StatelessWidget {
       height: height,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.background,
       ),
       child: Center(
         child: Container(
           width: 64,
           height: 64,
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(18),
+            color: AppColors.secondary,
+            borderRadius: BorderRadius.circular(14),
           ),
           child: const Icon(
             Icons.event_rounded,
-            color: AppColors.primary,
+            color: AppColors.white,
             size: 30,
           ),
         ),
@@ -463,9 +449,8 @@ class _MetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.background.withOpacity(0.72),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border.withOpacity(0.6)),
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -499,19 +484,8 @@ class _FloatingTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.55),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.15),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: AppColors.secondary,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

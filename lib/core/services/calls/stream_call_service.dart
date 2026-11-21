@@ -70,7 +70,7 @@ class StreamCallService {
       image: auth.user.avatar.isEmpty ? null : auth.user.avatar,
     );
 
-    _client = stream.StreamVideo(
+    final initializedClient = stream.StreamVideo(
       auth.apiKey,
       user: user,
       userToken: auth.token,
@@ -80,6 +80,15 @@ class StreamCallService {
       },
       failIfSingletonExists: false,
     );
+    final connectResult = await initializedClient.connect();
+    if (connectResult.isFailure) {
+      try {
+        await initializedClient.dispose();
+      } catch (_) {}
+      throw connectResult.getErrorOrNull() ??
+          StateError('Could not connect to Stream Video');
+    }
+    _client = initializedClient;
     _connectedUserId = userId;
   }
 
@@ -99,6 +108,12 @@ class StreamCallService {
     try {
       await client.dispose();
     } catch (_) {}
+
+    if (stream.StreamVideo.isInitialized()) {
+      try {
+        await stream.StreamVideo.reset();
+      } catch (_) {}
+    }
   }
 
   Future<stream.Call> prepareOutgoingCall({

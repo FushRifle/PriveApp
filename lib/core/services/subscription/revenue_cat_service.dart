@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:clique/app/configs/api_config.dart';
+import 'package:flutter/foundation.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 class RevenueCatService {
@@ -10,9 +9,14 @@ class RevenueCatService {
   bool get isConfigured => _configured;
 
   Future<bool> configure({required String appUserId}) async {
-    final apiKey = Platform.isIOS
-        ? ApiConfig.revenueCatAppleApiKey
-        : ApiConfig.revenueCatGoogleApiKey;
+    if (kIsWeb) return false;
+    final apiKey = switch (defaultTargetPlatform) {
+      TargetPlatform.iOS ||
+      TargetPlatform.macOS =>
+        ApiConfig.revenueCatAppleApiKey,
+      TargetPlatform.android => ApiConfig.revenueCatGoogleApiKey,
+      _ => '',
+    };
 
     if (apiKey.isEmpty || appUserId.isEmpty) return false;
     if (_configured && _configuredUserId == appUserId) return true;

@@ -47,6 +47,7 @@ class PushNotificationService with WidgetsBindingObserver {
   StreamSubscription<RemoteMessage>? _openedMessageSubscription;
   GlobalKey<NavigatorState>? _navigatorKey;
   IncomingCallNotification? _pendingIncomingCall;
+  int? _presentedCallId;
 
   bool _initialized = false;
   bool _firebaseReady = false;
@@ -160,7 +161,6 @@ class PushNotificationService with WidgetsBindingObserver {
     }
 
     await _registerToken(token);
-
   }
 
   void _listenForTokenRefresh() {
@@ -308,6 +308,7 @@ class PushNotificationService with WidgetsBindingObserver {
   Future<void> _handleForegroundMessage(RemoteMessage message) async {
     debugPrint('Foreground push received: ${message.messageId}');
     _cacheIncomingCall(message);
+    _presentPendingIncomingCall();
 
     final notification = message.notification;
     final title = notification?.title ?? _readString(message.data['title']);
@@ -367,15 +368,26 @@ class PushNotificationService with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final currentNavigator = _navigatorKey?.currentState;
       if (currentNavigator == null) return;
+      if (_presentedCallId == pendingCall.callId) {
+        _pendingIncomingCall = null;
+        return;
+      }
 
-      currentNavigator.push(
+      _presentedCallId = pendingCall.callId;
+      currentNavigator
+          .push(
         MaterialPageRoute(
           builder: (_) => IncomingCallScreen(
             notification: pendingCall,
             callService: CallService(),
           ),
         ),
-      );
+      )
+          .whenComplete(() {
+        if (_presentedCallId == pendingCall.callId) {
+          _presentedCallId = null;
+        }
+      });
       _pendingIncomingCall = null;
     });
   }
