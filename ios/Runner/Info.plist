@@ -8,17 +8,6 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Clique</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.Clique.app</string>
-			</array>
-		</dict>
-	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -33,20 +22,31 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.Clique.app</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Clique uses the microphone for voice notes, voice calls, and video calls.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Clique uses the camera for photos, stories, reels, and video calls.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Clique uses Face ID to securely unlock your account.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Clique uses your photo library so you can choose and crop images before sharing.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Clique uses the microphone for voice notes, voice calls, and video calls.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Clique may save edited media to your photo library when you choose to keep it.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Clique uses your photo library so you can choose and crop images before sharing.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -75,6 +75,7 @@
 		<string>audio</string>
 		<string>remote-notification</string>
 		<string>voip</string>
+		<string>fetch</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>

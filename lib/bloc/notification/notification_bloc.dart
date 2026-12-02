@@ -8,6 +8,8 @@ part 'notification_state.dart';
 class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
   final NotificationService _notificationService = NotificationService();
   static const int _pageSize = 20;
+  int _listGeneration = 0;
+  bool _unreadOnly = false;
 
   NotificationBloc() : super(const NotificationState()) {
     on<LoadNotifications>(_onLoadNotifications);
@@ -36,85 +38,90 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
   Future<void> _onLoadNotifications(
     LoadNotifications event,
     Emitter<NotificationState> emit,
-  ) async {
-    if (state.isLoading) return;
-    if (state.notifications.isEmpty) {
-      emit(state.copyWith(
-        status: NotificationStatus.loading,
-        isLoading: true,
-        clearError: true,
-      ));
-    }
-
-    try {
-      final result = await _notificationService.getNotifications(
-        page: event.page,
-        pageSize: _pageSize,
-        unreadOnly: event.unreadOnly,
-      );
-
-      final notifications = _parseNotifications(result['notifications']);
-
-      emit(state.copyWith(
-        notifications: notifications,
-        hasMore: notifications.length >= _pageSize,
-        currentPage: event.page,
-        totalUnreadCount: _readInt(result['unreadCount']),
-        status: NotificationStatus.success,
-        isLoading: false,
-        clearError: true,
-      ));
-    } catch (e) {
-      emit(state.copyWith(
-        status: NotificationStatus.error,
-        isLoading: false,
-        error: e.toString(),
-      ));
-    }
-  }
+  ) =>
+      _fetchPage(emit,
+          page: event.page, unreadOnly: event.unreadOnly, useCache: true);
 
   Future<void> _onRefreshNotifications(
     RefreshNotifications event,
     Emitter<NotificationState> emit,
-  ) async {
+  ) =>
+      _fetchPage(emit, page: 1, unreadOnly: event.unreadOnly);
+
+  Future<void> _fetchPage(
+    Emitter<NotificationState> emit, {
+    required int page,
+    required bool unreadOnly,
+    bool useCache = false,
+  }) async {
+    if (state.isRefreshing) return;
+    final generation = ++_listGeneration;
+    _unreadOnly = unreadOnly;
+
+    if (useCache && page == 1 && !unreadOnly && state.notifications.isEmpty) {
+      final cache = _notificationService.getCachedNotifications();
+      if (cache != null) {
+        emit(state.copyWith(
+          notifications: _parseNotifications(cache['notifications']),
+          hasMore: _hasMore(cache, page),
+          totalUnreadCount: _readInt(cache['unreadCount']),
+        ));
+      }
+    }
+    final hasContent = state.notifications.isNotEmpty;
     emit(state.copyWith(
-      status: NotificationStatus.refreshing,
+      status: hasContent
+          ? NotificationStatus.refreshing
+          : NotificationStatus.loading,
+      isLoading: !hasContent,
       isRefreshing: true,
+      isLoadingMore: false,
       clearError: true,
     ));
 
     try {
       final result = await _notificationService.getNotifications(
-        page: 1,
+        page: page,
         pageSize: _pageSize,
-        unreadOnly: event.unreadOnly,
+        unreadOnly: unreadOnly,
       );
-
-      final notifications = _parseNotifications(result['notifications']);
+      if (generation != _listGeneration || emit.isDone) return;
 
       emit(state.copyWith(
-        notifications: notifications,
-        hasMore: notifications.length >= _pageSize,
-        currentPage: 1,
+        notifications: _parseNotifications(result['notifications']),
+        hasMore: _hasMore(result, page),
+        currentPage: page,
         totalUnreadCount: _readInt(result['unreadCount']),
         status: NotificationStatus.success,
+        isLoading: false,
         isRefreshing: false,
         clearError: true,
       ));
-    } catch (e) {
+    } catch (_) {
+      if (generation != _listGeneration || emit.isDone) return;
       emit(state.copyWith(
         status: NotificationStatus.error,
+        isLoading: false,
         isRefreshing: false,
-        error: e.toString(),
+        error: 'Couldn’t load notifications. Pull down to try again.',
       ));
     }
   }
+
+  bool _hasMore(Map<String, dynamic> result, int page) =>
+      page * _pageSize < _readInt(result['total']);
 
   Future<void> _onLoadMoreNotifications(
     LoadMoreNotifications event,
     Emitter<NotificationState> emit,
   ) async {
-    if (!state.hasMore || state.isLoadingMore || state.isRefreshing) return;
+    if (!state.hasMore ||
+        state.isLoading ||
+        state.isLoadingMore ||
+        state.isRefreshing) {
+      return;
+    }
+    final generation = _listGeneration;
 
     emit(state.copyWith(
       status: NotificationStatus.loadingMore,
@@ -127,8 +134,10 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       final result = await _notificationService.getNotifications(
         page: nextPage,
         pageSize: _pageSize,
+        unreadOnly: _unreadOnly,
       );
 
+      if (generation != _listGeneration || emit.isDone) return;
       final newNotifications = _parseNotifications(result['notifications']);
 
       final updatedNotifications = _dedupeNotifications([
@@ -138,16 +147,18 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
 
       emit(state.copyWith(
         notifications: updatedNotifications,
-        hasMore: newNotifications.length >= _pageSize,
+        hasMore: _hasMore(result, nextPage),
+        totalUnreadCount: _readInt(result['unreadCount']),
         currentPage: nextPage,
         status: NotificationStatus.success,
         isLoadingMore: false,
       ));
-    } catch (e) {
+    } catch (_) {
+      if (generation != _listGeneration || emit.isDone) return;
       emit(state.copyWith(
         status: NotificationStatus.error,
         isLoadingMore: false,
-        error: e.toString(),
+        error: 'Couldn’t load more notifications.',
       ));
     }
   }
@@ -236,7 +247,11 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     final updatedNotifications =
         state.notifications.where((n) => n.id != event.notificationId).toList();
 
-    final newUnreadCount = updatedNotifications.where((n) => !n.isRead).length;
+    final removedUnread = originalNotifications
+        .any((n) => n.id == event.notificationId && !n.isRead);
+    final newUnreadCount = removedUnread && originalUnreadCount > 0
+        ? originalUnreadCount - 1
+        : originalUnreadCount;
 
     emit(state.copyWith(
       notifications: updatedNotifications,
@@ -460,6 +475,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     ResetNotificationState event,
     Emitter<NotificationState> emit,
   ) {
+    _listGeneration++;
     emit(const NotificationState());
   }
 

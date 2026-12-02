@@ -47,6 +47,7 @@ Future<void> main() async {
       child: MyApp(),
     ),
   );
+  unawaited(PushNotificationService.instance.initialize());
 }
 
 Future<void> _initializeApp() async {
@@ -76,8 +77,6 @@ Future<void> _initializeApp() async {
   await _initializeFirebase();
 
   await LocalCacheService.initialize();
-
-  await PushNotificationService.instance.initialize();
 
   FlutterError.onError = FlutterError.presentError;
 }
@@ -214,9 +213,9 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
             },
             listener: (context, state) {
               if (state.status == AuthStatus.authenticated) {
-                PushNotificationService.instance.syncDeviceToken();
                 final token = state.token ?? '';
                 ApiService().setAuthToken(token);
+                unawaited(PushNotificationService.instance.syncDeviceToken());
                 StreamCallService.instance.setAuthToken(token);
                 StreamChatService.instance.setAuthToken(token);
                 unawaited(

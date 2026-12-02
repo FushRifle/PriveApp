@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:clique/core/local_cache/hive_cache_keys.dart';
 import 'package:clique/core/local_cache/local_cache_service.dart';
 import '../../clients/api_service.dart';
@@ -11,8 +14,9 @@ class NotificationService {
     int page = 1,
     int pageSize = 20,
     bool unreadOnly = false,
-    bool forceRefresh = false,
+    bool forceRefresh = true,
   }) async {
+    final cacheKey = _cacheKey;
     try {
       final response = await _api.get('/api/notifications',
           queryParameters: {
@@ -23,8 +27,12 @@ class NotificationService {
           forceRefresh: forceRefresh);
       final normalized =
           _normalizeNotificationsResponse(response.data, pageSize);
-      if (page == 1 && !unreadOnly) {
-        await _saveCachedNotifications(normalized);
+      if (page == 1 &&
+          !unreadOnly &&
+          cacheKey != null &&
+          cacheKey == _cacheKey) {
+        unawaited(_saveCachedNotifications(cacheKey, normalized)
+            .catchError((Object _) {}));
       }
       return normalized;
     } on DioException catch (e) {
@@ -34,7 +42,8 @@ class NotificationService {
 
   Map<String, dynamic>? getCachedNotifications() {
     final box = LocalCacheService.box(HiveCacheKeys.notificationBox);
-    final raw = box?.get(HiveCacheKeys.latestNotifications);
+    final key = _cacheKey;
+    final raw = key == null ? null : box?.get(key);
 
     if (raw is! Map) return null;
 
@@ -184,18 +193,27 @@ class NotificationService {
     };
   }
 
-  Future<void> _saveCachedNotifications(Map<String, dynamic> response) async {
+  String? get _cacheKey {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    return userId == null
+        ? null
+        : '${HiveCacheKeys.latestNotifications}:$userId';
+  }
+
+  Future<void> _saveCachedNotifications(
+      String key, Map<String, dynamic> response) async {
     final box = LocalCacheService.box(HiveCacheKeys.notificationBox);
     if (box == null) return;
 
-    await box.put(HiveCacheKeys.latestNotifications, response);
+    await box.put(key, response);
   }
 
   Future<void> _clearCachedNotifications() async {
     final box = LocalCacheService.box(HiveCacheKeys.notificationBox);
     if (box == null) return;
 
-    await box.delete(HiveCacheKeys.latestNotifications);
+    final key = _cacheKey;
+    if (key != null) await box.delete(key);
   }
 
   Map<String, dynamic> _normalizeNotificationItem(dynamic item) {

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:clique/app/configs/colors.dart';
+import 'package:clique/core/services/notification/push_notification_service.dart';
 import 'package:clique/bloc/notification/notification_bloc.dart';
 import 'package:clique/ui/widgets/common/app_page_header.dart';
 import 'package:clique/ui/widgets/notification/notification_list.dart';
@@ -20,8 +23,56 @@ class NotificationPage extends StatelessWidget {
   }
 }
 
-class _NotificationView extends StatelessWidget {
+class _NotificationView extends StatefulWidget {
   const _NotificationView();
+
+  @override
+  State<_NotificationView> createState() => _NotificationViewState();
+}
+
+class _NotificationViewState extends State<_NotificationView>
+    with WidgetsBindingObserver {
+  StreamSubscription<void>? _updates;
+  Timer? _refreshTimer;
+  List<NotificationItem>? _lastItems;
+  List<Map<String, dynamic>> _grouped = [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _updates = PushNotificationService.instance.activityUpdates
+        .listen((_) => _scheduleRefresh());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _refreshTimer?.cancel();
+    unawaited(_updates?.cancel());
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _scheduleRefresh();
+  }
+
+  void _scheduleRefresh() {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) {
+        context.read<NotificationBloc>().add(const RefreshNotifications());
+      }
+    });
+  }
+
+  Future<void> _refresh() async {
+    final bloc = context.read<NotificationBloc>();
+    final completed = bloc.stream.firstWhere((state) => !state.isRefreshing);
+    if (!bloc.state.isRefreshing) bloc.add(const RefreshNotifications());
+    await completed;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,16 +101,14 @@ class _NotificationView extends StatelessWidget {
           context.read<NotificationBloc>().add(ClearNotificationError());
         },
         builder: (context, state) {
-          final grouped = _groupNotifications(
-            state.notifications
-                .map(
-                  (item) => <String, dynamic>{
-                    ...item.toJson(),
-                    'isUnread': !item.isRead,
-                  },
-                )
-                .toList(),
-          );
+          if (!identical(_lastItems, state.notifications)) {
+            _lastItems = state.notifications;
+            _grouped = _groupNotifications(
+              state.notifications
+                  .map((item) => {...item.toJson(), 'isUnread': !item.isRead})
+                  .toList(),
+            );
+          }
 
           return Scaffold(
             backgroundColor: AppColors.backgroundColor,
@@ -88,19 +137,13 @@ class _NotificationView extends StatelessWidget {
                 ),
                 Expanded(
                   child: NotificationList(
-                    notifications: grouped,
+                    notifications: _grouped,
+                    isRefreshing: state.isRefreshing,
                     isLoading: state.isInitialLoading,
                     isLoadingMore: state.isLoadingMore,
                     hasMore: state.hasMore,
                     error: state.error,
-                    onRefresh: () async {
-                      context
-                          .read<NotificationBloc>()
-                          .add(const RefreshNotifications());
-                      await context.read<NotificationBloc>().stream.firstWhere(
-                            (next) => !next.isRefreshing,
-                          );
-                    },
+                    onRefresh: _refresh,
                     onLoadMore: () => context
                         .read<NotificationBloc>()
                         .add(LoadMoreNotifications()),
@@ -147,6 +190,10 @@ class _NotificationView extends StatelessWidget {
             data['actorUserId'] ??
             data['fromUserId'],
       );
+      if (actorId <= 0) {
+        passthrough.add(item);
+        continue;
+      }
       grouped.putIfAbsent('$type:$actorId', () => []).add(item);
     }
 

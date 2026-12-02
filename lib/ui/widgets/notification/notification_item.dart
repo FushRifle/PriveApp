@@ -49,10 +49,17 @@ class _NotificationItemState extends State<NotificationItem> {
   void didUpdateWidget(covariant NotificationItem oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.notification != widget.notification) {
+      final previousActor = _actorId();
+      final previousType = _notification['type'];
       _notification = widget.notification;
       _isUnread = _notification['isUnread'] ?? false;
-      _relationshipLoaded = false;
-      unawaited(_syncFollowActionState());
+      if (previousActor != _actorId() ||
+          previousType != _notification['type']) {
+        _relationship = null;
+        _relationshipLoaded = false;
+        _followHandled = false;
+        unawaited(_syncFollowActionState());
+      }
     }
   }
 
@@ -63,7 +70,9 @@ class _NotificationItemState extends State<NotificationItem> {
     if (actorId <= 0) return;
     try {
       final relationship = await _friendsService.checkRelationship(actorId);
-      if (!mounted) return;
+      if (!mounted || actorId != _actorId() || type != _notification['type']) {
+        return;
+      }
       setState(() {
         _relationship = relationship;
         _relationshipLoaded = true;
@@ -72,7 +81,9 @@ class _NotificationItemState extends State<NotificationItem> {
             : relationship.isFollowing || !relationship.isFollowedBy;
       });
     } catch (_) {
-      if (mounted) setState(() => _relationshipLoaded = true);
+      if (mounted && actorId == _actorId() && type == _notification['type']) {
+        setState(() => _relationshipLoaded = true);
+      }
     }
   }
 

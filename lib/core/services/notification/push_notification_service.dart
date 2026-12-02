@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../firebase_options.dart';
 import '../../models/calls.dart';
+import '../../router/named_routes.dart';
 import '../../services/calls/call_service.dart';
 import '../../services/calls/stream_call_service.dart';
 import '../../../ui/pages/main/chat/call/incoming_call_screen.dart';
@@ -58,19 +59,22 @@ class PushNotificationService with WidgetsBindingObserver {
   IncomingCallNotification? _pendingIncomingCall;
   int? _presentedCallId;
 
-  bool _initialized = false;
+  final _activityUpdates = StreamController<void>.broadcast();
+  Stream<void> get activityUpdates => _activityUpdates.stream;
+
+  Future<void>? _initializing;
+  Timer? _registrationRetry;
+  String? _registeredOwner;
+  bool _pendingActivity = false;
   bool _firebaseReady = false;
   bool _syncInProgress = false;
   String? _registeredToken;
   String? _registeringToken;
   Future<void>? _registeringFuture;
 
-  Future<void> initialize() async {
-    if (_initialized) {
-      return;
-    }
-    _initialized = true;
+  Future<void> initialize() => _initializing ??= _initialize();
 
+  Future<void> _initialize() async {
     if (kIsWeb) {
       return;
     }
@@ -91,23 +95,28 @@ class PushNotificationService with WidgetsBindingObserver {
 
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
-    await _initializeLocalNotifications();
-
-    await FirebaseMessaging.instance
-        .setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+    try {
+      await _initializeLocalNotifications();
+      await FirebaseMessaging.instance
+          .setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    } catch (_) {
+      debugPrint('Push notification presentation setup failed');
+    }
 
     _foregroundMessageSubscription =
         FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
     _openedMessageSubscription =
         FirebaseMessaging.onMessageOpenedApp.listen(_handleOpenedMessage);
 
-    final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
-    if (initialMessage != null) {
-      _handleOpenedMessage(initialMessage);
+    try {
+      final message = await FirebaseMessaging.instance.getInitialMessage();
+      if (message != null) _handleOpenedMessage(message);
+    } catch (_) {
+      debugPrint('Could not read the initial push notification');
     }
   }
 
@@ -115,6 +124,7 @@ class PushNotificationService with WidgetsBindingObserver {
     _navigatorKey = navigatorKey;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _presentPendingIncomingCall();
+      _presentPendingActivity();
     });
   }
 
@@ -126,13 +136,16 @@ class PushNotificationService with WidgetsBindingObserver {
     _syncInProgress = true;
     try {
       await _syncDeviceToken();
+    } on FirebaseException catch (error) {
+      debugPrint('Push token sync deferred: ${error.code}');
     } finally {
       _syncInProgress = false;
     }
   }
 
-  Future<void> _syncDeviceToken() async {
+  Future<void> _syncDeviceToken({bool allowRetry = true}) async {
     await initialize();
+    _registrationRetry?.cancel();
     if (!_firebaseReady) {
       return;
     }
@@ -140,6 +153,8 @@ class PushNotificationService with WidgetsBindingObserver {
     if (!_hasAuthenticatedSession) {
       return;
     }
+
+    _presentPendingActivity();
 
     final settings = await FirebaseMessaging.instance.requestPermission(
       alert: true,
@@ -158,9 +173,20 @@ class PushNotificationService with WidgetsBindingObserver {
     _listenForTokenRefresh();
 
     if (!await _waitForApnsToken()) {
-      debugPrint(
-        'Push token sync deferred: APNS token is still not ready after retries',
-      );
+      debugPrint('Push token sync deferred: APNs token is still pending');
+      if (allowRetry) {
+        _registrationRetry = Timer(const Duration(seconds: 8), () async {
+          if (_syncInProgress || !_hasAuthenticatedSession) return;
+          _syncInProgress = true;
+          try {
+            await _syncDeviceToken(allowRetry: false);
+          } on FirebaseException catch (error) {
+            debugPrint('Push token retry failed: ${error.code}');
+          } finally {
+            _syncInProgress = false;
+          }
+        });
+      }
       return;
     }
 
@@ -175,8 +201,8 @@ class PushNotificationService with WidgetsBindingObserver {
   void _listenForTokenRefresh() {
     _tokenRefreshSubscription ??=
         FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
-      await _registerToken(token);
-    });
+      if (await _isApnsReady()) await _registerToken(token);
+    }, onError: (Object _) => debugPrint('FCM token refresh failed'));
   }
 
   Future<bool> _waitForApnsToken() async {
@@ -229,6 +255,9 @@ class PushNotificationService with WidgetsBindingObserver {
   }
 
   Future<void> deleteDeviceToken() async {
+    _registrationRetry?.cancel();
+    await _registeringFuture;
+    _registeredOwner = null;
     if (_registeredToken == null || _registeredToken!.trim().isEmpty) {
       return;
     }
@@ -245,6 +274,7 @@ class PushNotificationService with WidgetsBindingObserver {
 
   Future<void> dispose() async {
     WidgetsBinding.instance.removeObserver(this);
+    _registrationRetry?.cancel();
     await _tokenRefreshSubscription?.cancel();
     await _foregroundMessageSubscription?.cancel();
     await _openedMessageSubscription?.cancel();
@@ -261,7 +291,9 @@ class PushNotificationService with WidgetsBindingObserver {
   }
 
   Future<void> _registerToken(String token) async {
-    if (_registeredToken == token) {
+    final owner = Supabase.instance.client.auth.currentUser?.id;
+    if (owner == null) return;
+    if (_registeredToken == token && _registeredOwner == owner) {
       return;
     }
 
@@ -274,7 +306,7 @@ class PushNotificationService with WidgetsBindingObserver {
     }
 
     _registeringToken = token;
-    _registeringFuture = _sendTokenRegistration(token);
+    _registeringFuture = _sendTokenRegistration(token, owner);
 
     try {
       await _registeringFuture;
@@ -286,15 +318,19 @@ class PushNotificationService with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _sendTokenRegistration(String token) async {
+  Future<void> _sendTokenRegistration(String token, String owner) async {
     try {
       await _notificationService.registerDeviceToken(
         token: token,
         platform: _platformName,
       );
-      _registeredToken = token;
-    } catch (error) {
-      debugPrint('Failed to register push token: $error');
+      if (Supabase.instance.client.auth.currentUser?.id == owner) {
+        _registeredToken = token;
+        _registeredOwner = owner;
+        debugPrint('Push device registered with Clique ($_platformName)');
+      }
+    } catch (_) {
+      debugPrint('Failed to register push device with Clique');
     }
   }
 
@@ -329,7 +365,13 @@ class PushNotificationService with WidgetsBindingObserver {
     _cacheIncomingCall(message);
     _presentPendingIncomingCall();
 
+    if (_isActivity(message)) _activityUpdates.add(null);
+
     final notification = message.notification;
+    final apple = defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS;
+    if (apple && notification != null) return;
+
     final title = notification?.title ?? _readString(message.data['title']);
     final body = notification?.body ?? _readString(message.data['body']);
     if (title.isEmpty && body.isEmpty) return;
@@ -350,9 +392,10 @@ class PushNotificationService with WidgetsBindingObserver {
           enableVibration: true,
         ),
         iOS: DarwinNotificationDetails(
-          presentAlert: false,
-          presentBadge: false,
-          presentSound: false,
+          presentAlert: true,
+          presentBanner: true,
+          presentList: true,
+          presentSound: true,
         ),
       ),
       payload: message.data.isEmpty ? null : message.data.toString(),
@@ -363,11 +406,28 @@ class PushNotificationService with WidgetsBindingObserver {
     debugPrint('Push opened: ${message.messageId}');
     final incomingCall = _readIncomingCallNotification(message);
     if (incomingCall == null) {
+      if (_isActivity(message)) {
+        _activityUpdates.add(null);
+        _pendingActivity = true;
+        _presentPendingActivity();
+      }
       return;
     }
 
     _pendingIncomingCall = incomingCall;
     _presentPendingIncomingCall();
+  }
+
+  bool _isActivity(RemoteMessage message) =>
+      (int.tryParse(_readString(message.data['notification_id'])) ?? 0) > 0;
+
+  void _presentPendingActivity() {
+    final navigator = _navigatorKey?.currentState;
+    if (!_pendingActivity || navigator == null || !_hasAuthenticatedSession) {
+      return;
+    }
+    _pendingActivity = false;
+    unawaited(navigator.pushNamed<void>(NamedRoutes.notificationScreen));
   }
 
   void _cacheIncomingCall(RemoteMessage message) {

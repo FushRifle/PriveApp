@@ -8,6 +8,7 @@ class NotificationList extends StatefulWidget {
   final List<Map<String, dynamic>> notifications;
   final bool isLoading;
   final bool isLoadingMore;
+  final bool isRefreshing;
   final bool hasMore;
   final String? error;
   final Future<void> Function() onRefresh;
@@ -20,6 +21,7 @@ class NotificationList extends StatefulWidget {
     required this.notifications,
     required this.isLoading,
     required this.isLoadingMore,
+    required this.isRefreshing,
     required this.hasMore,
     required this.error,
     required this.onRefresh,
@@ -52,6 +54,7 @@ class _NotificationListState extends State<NotificationList> {
   void _handleScroll() {
     if (!_scrollController.hasClients ||
         widget.isLoadingMore ||
+        widget.isRefreshing ||
         !widget.hasMore) {
       return;
     }
@@ -67,17 +70,38 @@ class _NotificationListState extends State<NotificationList> {
     }
 
     if (widget.notifications.isEmpty) {
-      return NotificationEmptyState(
-        isError: widget.error != null,
-        onRetry: widget.error == null ? null : widget.onRefresh,
+      return RefreshIndicator(
+        onRefresh: widget.onRefresh,
+        color: AppColors.secondary,
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              SizedBox(
+                height: constraints.maxHeight,
+                child: NotificationEmptyState(
+                  isError: widget.error != null,
+                  onRetry: widget.error == null ? null : widget.onRefresh,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
+    final rowById = {
+      for (final (index, item) in widget.notifications.indexed)
+        item['id']: index + 1,
+    };
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
       color: AppColors.secondary,
       child: ListView.builder(
+        findChildIndexCallback: (key) =>
+            key is ValueKey ? rowById[key.value] : null,
         controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(top: 8, bottom: 24),
         itemCount:
             widget.notifications.length + 1 + (widget.isLoadingMore ? 1 : 0),
@@ -97,8 +121,10 @@ class _NotificationListState extends State<NotificationList> {
               ),
             );
           }
+          final notification = widget.notifications[notificationIndex];
           return NotificationItem(
-            notification: widget.notifications[notificationIndex],
+            key: ValueKey(notification['id']),
+            notification: notification,
             onMarkAsRead: widget.onMarkAsRead,
             onDelete: widget.onDelete,
           );
@@ -114,16 +140,16 @@ class _NotificationListState extends State<NotificationList> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'Recent',
+            'Activity',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: FontWeight.bold,
               color: AppColors.textSecondary,
               letterSpacing: 0.2,
             ),
           ),
           Text(
-            '${widget.notifications.length} items',
+            widget.isRefreshing ? 'Updating…' : 'Latest first',
             style: TextStyle(
               fontSize: 10,
               color: AppColors.textSecondary,
